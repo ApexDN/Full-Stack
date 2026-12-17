@@ -25,7 +25,7 @@ Base URL: `/api`  ·  Auth: `Authorization: Bearer <JWT>`
 | Chamika (Performer) | `CRUD /api/performers`, `PUT /api/performers/:id/availability`, `GET /api/events/:id/performer-suggestions?date=&time=&budget=&type=` |
 | Udara (Orders/Tickets) | `CRUD /api/events/:id/ticket-tiers`, `POST /api/orders/checkout`, `GET /api/my-tickets`, `POST /api/checkin/verify` |
 | Amasha (Booking/Notify) | `CRUD /api/events/:id/bookings`, `PATCH /api/bookings/:id/confirm`, `PATCH /api/bookings/:id/cancel`, `GET /api/notifications` |
-| Dulan (Cue/Task/Req) | `CRUD /api/events/:id/cues`, `POST /api/cues/:id/status`, `GET /api/events/:id/cue-logs`, `CRUD /api/events/:id/tasks`, `CRUD /api/events/:id/requirements`, `CRUD /api/events/:id/notepads` |
+| Dulan (Cue/Task/Req/Note) | `CRUD /api/events/:eventId/cues`, `POST /api/events/:eventId/cues/:id/status`, `GET /api/events/:eventId/cues/logs`, `CRUD /api/events/:eventId/requirements`, `CRUD /api/events/:eventId/tasks`, `GET /api/events/:eventId/templates`, `POST /api/events/:eventId/templates/:id/apply`, `GET/PUT /api/events/:eventId/notepad` |
 
 ## Socket.IO events (Dewmith defines server; everyone emits)
 `ticket.updated` · `cue.updated` · `layout.sent` · `booking.updated` · `task.updated` · `notification.new`
