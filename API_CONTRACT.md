@@ -32,6 +32,8 @@ Base URL: `/api`  ·  Auth: `Authorization: Bearer <JWT>`
 
 Rooms: `event:<eventId>` · `role:<role>` · `user:<userId>`
 
+Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`). Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to rooms — no direct dependency between modules.
+
 ## Data shape notes
 - `eventId` on every event-scoped record.
 - Stage cue: `{ eventId, title, performerName, performerEmail, startTime, durationMin, responsible, status, reminder30SentAt, reminder10SentAt }`
