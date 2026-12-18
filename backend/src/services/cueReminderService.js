@@ -1,6 +1,7 @@
 import { StageCue } from '../models/StageCue.js';
 import { sendMail } from './mailService.js';
 import { config } from '../config/env.js';
+import { eventBus } from './eventBus.js';
 
 
 /** Pure timing helper: which reminders are due for a cue at the given time. */
@@ -40,6 +41,7 @@ export async function runCueReminders(nowOverride = null) {
       });
       cue.reminder30SentAt = new Date();
       cue.dispatchLog.push({ type: '30min', status: r.status === 'sent' ? 'sent' : 'failed' });
+      eventBus.emit('notification.new', { eventId: cue.eventId, type: 'cue-reminder', cueId: cue._id, reminder: '30min', status: r.status });
       results.push({ cueId: cue._id, type: '30min', status: r.status });
     }
 
@@ -51,6 +53,7 @@ export async function runCueReminders(nowOverride = null) {
       });
       cue.reminder10SentAt = new Date();
       cue.dispatchLog.push({ type: '10min', status: r.status === 'sent' ? 'sent' : 'failed' });
+      eventBus.emit('notification.new', { eventId: cue.eventId, type: 'cue-reminder', cueId: cue._id, reminder: '10min', status: r.status });
       results.push({ cueId: cue._id, type: '10min', status: r.status });
     }
 
