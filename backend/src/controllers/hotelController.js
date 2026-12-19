@@ -1,92 +1,211 @@
-import { Hotel } from '../models/Hotel.js';
 
+import mongoose from 'mongoose';
+import { Hotel } from '../models/Hotel.js';
+import { Menu } from '../models/Menu.js';
+import { User } from '../models/User.js';
+import { ok, fail } from '../utils/response.js';
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// Check hotel ownership or admin access
+const isOwnerOrAdmin = (req, hotel) => {
+  if (['organizer', 'platform_admin'].includes(req.user.role)) {
+    return true;
+  }
+
+  return (
+    req.user.role === 'hotel_admin' &&
+    req.user.hotelId?.toString() === hotel._id.toString()
+  );
+};
+
+// Create Hotel
 export const createHotel = async (req, res, next) => {
   try {
-    const hotel = await Hotel.create(req.body);
-
-    res.status(201).json({
-      success: true,
-      message: 'Hotel created successfully',
-      data: hotel
+    const hotel = await Hotel.create({
+      ...req.body,
+      createdBy: req.user._id,
+      ownerId: null
     });
+
+    return ok(res, hotel, 'Hotel created successfully', 201);
   } catch (error) {
     next(error);
   }
 };
 
+// Get All Hotels
 export const getHotels = async (req, res, next) => {
   try {
-    const hotels = await Hotel.find();
+    const filter = req.user.role === 'hotel_admin'
+      ? { _id: req.user.hotelId }
+      : {};
 
-    res.status(200).json({
-      success: true,
-      data: hotels
-    });
+    const hotels = await Hotel.find(filter);
+
+    return ok(res, hotels, 'Hotels retrieved successfully');
   } catch (error) {
     next(error);
   }
 };
 
+// Get Hotel By ID
 export const getHotelById = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return fail(res, 'Invalid hotel ID', 400);
+    }
+
     const hotel = await Hotel.findById(req.params.id);
 
     if (!hotel) {
-      return res.status(404).json({
-        success: false,
-        message: 'Hotel not found'
-      });
+      return fail(res, 'Hotel not found', 404);
     }
 
-    res.status(200).json({
-      success: true,
-      data: hotel
-    });
+    if (!isOwnerOrAdmin(req, hotel)) {
+      return fail(res, 'You do not have access to this hotel', 403);
+    }
+
+    return ok(res, hotel, 'Hotel retrieved successfully');
   } catch (error) {
     next(error);
   }
 };
 
+// Update Hotel
 export const updateHotel = async (req, res, next) => {
   try {
-    const hotel = await Hotel.findByIdAndUpdate(
+    if (!isValidId(req.params.id)) {
+      return fail(res, 'Invalid hotel ID', 400);
+    }
+
+    const hotel = await Hotel.findById(req.params.id);
+
+    if (!hotel) {
+      return fail(res, 'Hotel not found', 404);
+    }
+
+    if (!isOwnerOrAdmin(req, hotel)) {
+      return fail(
+        res,
+        'You do not have permission to update this hotel',
+        403
+      );
+    }
+
+    const updates = { ...req.body };
+
+    // Prevent ownership fields from being changed
+    delete updates.ownerId;
+    delete updates.createdBy;
+    delete updates.hotelId;
+
+    const updatedHotel = await Hotel.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     );
 
-    if (!hotel) {
-      return res.status(404).json({
-        success: false,
-        message: 'Hotel not found'
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Hotel updated successfully',
-      data: hotel
-    });
+    return ok(res, updatedHotel, 'Hotel updated successfully');
   } catch (error) {
     next(error);
   }
 };
 
+// Delete Hotel
 export const deleteHotel = async (req, res, next) => {
   try {
-    const hotel = await Hotel.findByIdAndDelete(req.params.id);
-
-    if (!hotel) {
-      return res.status(404).json({
-        success: false,
-        message: 'Hotel not found'
-      });
+    if (!isValidId(req.params.id)) {
+      return fail(res, 'Invalid hotel ID', 400);
     }
 
-    res.status(200).json({
-      success: true,
-      message: 'Hotel deleted successfully'
-    });
+    // Only organizers and platform admins can delete hotels
+    if (!['organizer', 'platform_admin'].includes(req.user.role)) {
+      return fail(
+        res,
+        'You do not have permission to delete hotels',
+        403
+      );
+    }
+
+    const hotel = await Hotel.findById(req.params.id);
+
+    if (!hotel) {
+      return fail(res, 'Hotel not found', 404);
+    }
+
+    // Delete associated menus
+    await Menu.deleteMany({ hotelId: hotel._id });
+
+    // Unassign Hotel Admin users
+    await User.updateMany(
+      { hotelId: hotel._id },
+      { $set: { hotelId: null } }
+    );
+
+    // Delete hotel
+    await hotel.deleteOne();
+
+    return ok(
+      res,
+      null,
+      'Hotel and associated menus deleted successfully'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Assign Hotel Admin
+export const assignHotelAdmin = async (req, res, next) => {
+  try {
+    const { id, userId } = req.params;
+
+    if (!isValidId(id) || !isValidId(userId)) {
+      return fail(res, 'Invalid hotel or user ID', 400);
+    }
+
+    const hotel = await Hotel.findById(id);
+
+    if (!hotel) {
+      return fail(res, 'Hotel not found', 404);
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user || user.role !== 'hotel_admin') {
+      return fail(res, 'Hotel Admin user not found', 404);
+    }
+
+    if (
+      user.hotelId &&
+      user.hotelId.toString() !== hotel._id.toString()
+    ) {
+      return fail(
+        res,
+        'User is already assigned to another hotel',
+        409
+      );
+    }
+
+    if (
+      hotel.ownerId &&
+      hotel.ownerId.toString() !== user._id.toString()
+    ) {
+      return fail(
+        res,
+        'Hotel already has an assigned owner',
+        409
+      );
+    }
+
+    hotel.ownerId = user._id;
+    user.hotelId = hotel._id;
+
+    await hotel.save();
+    await user.save();
+
+    return ok(res, hotel, 'Hotel Admin assigned successfully');
   } catch (error) {
     next(error);
   }

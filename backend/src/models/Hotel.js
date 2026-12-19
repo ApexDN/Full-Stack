@@ -1,3 +1,4 @@
+
 import mongoose from 'mongoose';
 
 const hotelSchema = new mongoose.Schema(
@@ -18,6 +19,16 @@ const hotelSchema = new mongoose.Schema(
     description: {
       type: String,
       default: ''
+    },
+    ownerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
     },
     halls: [
       {

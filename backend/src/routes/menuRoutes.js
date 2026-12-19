@@ -1,3 +1,4 @@
+
 import express from 'express';
 
 import {
@@ -12,7 +13,11 @@ import { protect, allowRoles } from '../middleware/auth.js';
 
 const router = express.Router({ mergeParams: true });
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect);
+
+router.use(
+  allowRoles('organizer', 'platform_admin', 'hotel_admin')
+);
 
 router.post('/', createMenu);
 router.get('/', getMenus);
