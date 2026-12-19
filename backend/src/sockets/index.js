@@ -7,6 +7,15 @@ function emitPayload(io, room, eventName, payload) {
   io.to(room).emit(eventName, payload);
 }
 
+function normalizeDomainPayload(payload) {
+  const source = payload && typeof payload === 'object' ? payload : {};
+  return {
+    ...source,
+    action: source.action || 'updated',
+    timestamp: source.timestamp || new Date().toISOString(),
+  };
+}
+
 export function initializeSocket(httpServer) {
   const io = new Server(httpServer, {
     cors: {
@@ -36,22 +45,23 @@ export function initializeSocket(httpServer) {
 
   // Forward domain events emitted by backend modules to Socket.IO rooms.
   // event:<eventId> room joining is postponed until Event model/authorization exists,
-  // so event-scoped forwarding is limited to safe server-known rooms for now.
+  // so forwarding uses safe server-known role/user rooms for now.
   eventBus.on('cue.updated', (payload) => {
-    emitPayload(io, 'role:organizer', 'cue.updated', payload);
-    emitPayload(io, 'role:platform_admin', 'cue.updated', payload);
+    const normalized = normalizeDomainPayload(payload);
+    emitPayload(io, 'role:organizer', 'cue.updated', normalized);
+    emitPayload(io, 'role:platform_admin', 'cue.updated', normalized);
   });
 
   eventBus.on('notification.new', (payload) => {
-    if (payload?.userId) {
-      emitPayload(io, `user:${payload.userId}`, 'notification.new', payload);
+    const normalized = normalizeDomainPayload(payload);
+
+    if (normalized.userId) {
+      emitPayload(io, `user:${normalized.userId}`, 'notification.new', normalized);
       return;
     }
-    if (payload?.role) {
-      emitPayload(io, `role:${payload.role}`, 'notification.new', payload);
-      return;
+    if (normalized.role) {
+      emitPayload(io, `role:${normalized.role}`, 'notification.new', normalized);
     }
-    emitPayload(io, 'role:organizer', 'notification.new', payload);
   });
 
   return io;
