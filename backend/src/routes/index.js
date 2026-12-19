@@ -3,17 +3,25 @@ import authRoutes from './authRoutes.js';
 import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
 
+// ObjectId constraint prevents static routes like /events/calendar or
+// /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
+const ID = ':eventId([0-9a-fA-F]{24})';
+
 const router = Router();
 router.use('/auth', authRoutes);
-router.use('/events/:eventId/cues', cueRoutes);          // Dulan
-router.use('/events/:eventId', eventExtrasRoutes);      // Dulan (requirements/tasks/templates/notepad)
 
-// Other modules mount here as they are built:
-// router.use('/events', eventRoutes);            // Yenara
-// router.use('/hotels', hotelRoutes);            // Sandeka
-// router.use('/events/:eventId/layout', layoutRoutes); // Dewmith
-// router.use('/performers', performerRoutes);    // Chamika
-// router.use('/orders', orderRoutes);            // Udara
-// router.use('/events/:eventId/bookings', bookingRoutes); // Amasha
+// Static module routes must be registered before generic /events/:id mounts.
+// router.use('/events/calendar', calendarRoutes);   // Yenara
+
+router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
+router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)
+
+// Other modules mount here as they are built (all use the same ID constraint):
+// router.use('/events', eventRoutes);                  // Yenara
+// router.use('/hotels', hotelRoutes);                  // Sandeka
+// router.use(`/events/${ID}/layout`, layoutRoutes);    // Dewmith
+// router.use('/performers', performerRoutes);          // Chamika
+// router.use('/orders', orderRoutes);                  // Udara
+// router.use(`/events/${ID}/bookings`, bookingRoutes); // Amasha
 
 export default router;

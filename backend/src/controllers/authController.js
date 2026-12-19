@@ -4,11 +4,13 @@ import { ok, fail } from '../utils/response.js';
 
 export async function register(req, res) {
   try {
-    const { name, email, password, role, phone, hotelId } = req.body;
+    const { name, email, password, phone } = req.body;
     if (!name || !email || !password) return fail(res, 'name, email and password are required', 400);
     const exists = await User.findOne({ email: email.toLowerCase() });
     if (exists) return fail(res, 'Email already registered', 409);
-    const user = await User.create({ name, email, password, role, phone, hotelId });
+    // Public self-register is always attendee. Elevated roles are created by an
+    // existing platform_admin/seed flow, never from public request body.
+    const user = await User.create({ name, email, password, role: 'attendee', phone });
     const token = signToken(user);
     return ok(res, { token, user }, 'Registered successfully', 201);
   } catch (err) {
