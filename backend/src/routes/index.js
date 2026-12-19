@@ -2,6 +2,8 @@ import { Router } from 'express';
 import authRoutes from './authRoutes.js';
 import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
+import hotelRoutes from './hotelRoutes.js';
+import menuRoutes from './menuRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -9,7 +11,8 @@ const ID = ':eventId([0-9a-fA-F]{24})';
 
 const router = Router();
 router.use('/auth', authRoutes);
-
+router.use('/hotels', hotelRoutes);
+router.use('/hotels/:hotelId/menus', menuRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
 // router.use('/events/calendar', calendarRoutes);   // Yenara
 
