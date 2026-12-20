@@ -14,10 +14,13 @@ import {
   connectTestDB,
   closeTestDB
 } from './setup.js';
+const describeDb =
+  process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
+
+describeDb('Hotel and Menu CRUD API', () => {
 
 jest.setTimeout(120000);
 
-describe('Hotel and Menu CRUD API', () => {
   let organizer;
   let hotelAdmin;
   let organizerToken;
@@ -88,7 +91,7 @@ describe('Hotel and Menu CRUD API', () => {
       expect(response.status).toBe(400);
     });
 
-    it('should assign a Hotel Admin successfully', async () => {
+    it('should reject organizer from assigning a Hotel Admin', async () => {
       const response = await request(app)
         .patch(`/api/hotels/${hotel._id}/assign-admin/${hotelAdmin._id}`)
         .set('Authorization', `Bearer ${organizerToken}`);

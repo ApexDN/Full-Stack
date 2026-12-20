@@ -157,7 +157,10 @@ export const deleteHotel = async (req, res, next) => {
 };
 
 // Assign Hotel Admin
+
 export const assignHotelAdmin = async (req, res, next) => {
+  let session;
+
   try {
     const { id, userId } = req.params;
 
@@ -165,48 +168,72 @@ export const assignHotelAdmin = async (req, res, next) => {
       return fail(res, 'Invalid hotel or user ID', 400);
     }
 
-    const hotel = await Hotel.findById(id);
+    session = await mongoose.startSession();
 
-    if (!hotel) {
-      return fail(res, 'Hotel not found', 404);
-    }
+    let assignedHotel;
 
-    const user = await User.findById(userId);
+    await session.withTransaction(async () => {
+      const hotel = await Hotel.findById(id).session(session);
 
-    if (!user || user.role !== 'hotel_admin') {
-      return fail(res, 'Hotel Admin user not found', 404);
-    }
+      if (!hotel) {
+        const error = new Error('Hotel not found');
+        error.status = 404;
+        throw error;
+      }
 
-    if (
-      user.hotelId &&
-      user.hotelId.toString() !== hotel._id.toString()
-    ) {
-      return fail(
-        res,
-        'User is already assigned to another hotel',
-        409
-      );
-    }
+      const user = await User.findById(userId).session(session);
 
-    if (
-      hotel.ownerId &&
-      hotel.ownerId.toString() !== user._id.toString()
-    ) {
-      return fail(
-        res,
-        'Hotel already has an assigned owner',
-        409
-      );
-    }
+      if (!user || user.role !== 'hotel_admin') {
+        const error = new Error('Hotel Admin user not found');
+        error.status = 404;
+        throw error;
+      }
 
-    hotel.ownerId = user._id;
-    user.hotelId = hotel._id;
+      if (
+        user.hotelId &&
+        user.hotelId.toString() !== hotel._id.toString()
+      ) {
+        const error = new Error(
+          'User is already assigned to another hotel'
+        );
+        error.status = 409;
+        throw error;
+      }
 
-    await hotel.save();
-    await user.save();
+      if (
+        hotel.ownerId &&
+        hotel.ownerId.toString() !== user._id.toString()
+      ) {
+        const error = new Error(
+          'Hotel already has an assigned owner'
+        );
+        error.status = 409;
+        throw error;
+      }
 
-    return ok(res, hotel, 'Hotel Admin assigned successfully');
+      hotel.ownerId = user._id;
+      user.hotelId = hotel._id;
+
+      await hotel.save({ session });
+      await user.save({ session });
+
+      assignedHotel = hotel;
+    });
+
+    return ok(
+      res,
+      assignedHotel,
+      'Hotel Admin assigned successfully'
+    );
   } catch (error) {
+    if (error.status) {
+      return fail(res, error.message, error.status);
+    }
+
     next(error);
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
