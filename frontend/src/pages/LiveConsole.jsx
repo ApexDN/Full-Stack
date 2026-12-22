@@ -148,15 +148,15 @@ export default function LiveConsole() {
 
   return (
     <main style={styles.page}>
-      <header style={{ ...styles.header, display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <header style={{ ...styles.header, display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start', background: '#0f172a', color: '#fff', borderRadius: 16, padding: 20 }}>
         <div>
           <h1 style={{ margin: '0 0 6px' }}>Live Stage Console</h1>
-          <p style={{ ...styles.muted, margin: 0 }}>Run sheet for event day. Enter an event ID to load its stage cues.</p>
+          <p style={{ color: '#cbd5e1', margin: 0 }}>Run sheet for event day. Enter an event ID to load its stage cues.</p>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{now.toLocaleTimeString()}</div>
-          <div style={styles.muted}>{now.toLocaleDateString()}</div>
-          <div style={styles.muted}>Live updates: {socketStatus}</div>
+          <div style={{ color: '#cbd5e1' }}>{now.toLocaleDateString()}</div>
+          <div style={{ color: '#cbd5e1' }}>Live updates: {socketStatus}</div>
         </div>
       </header>
 
@@ -182,12 +182,39 @@ export default function LiveConsole() {
       {error ? <p>{error}</p> : null}
       {!loading && !error && cues.length === 0 ? <p style={styles.muted}>No cues loaded yet.</p> : null}
 
+      {(() => {
+        const nowMs = now.getTime();
+        const isActiveCue = (c) => {
+          if (!c.startTime || c.status === 'Completed' || c.status === 'Cancelled') return false;
+          const s = new Date(c.startTime).getTime();
+          const e = s + (Number(c.durationMin) || 10) * 60000;
+          return s <= nowMs && nowMs < e;
+        };
+        const currentCue = cues.find(isActiveCue);
+        const nextCue = cues.find((c) => c.startTime && new Date(c.startTime).getTime() > nowMs && c.status !== 'Completed' && c.status !== 'Cancelled' && (!currentCue || c._id !== currentCue._id));
+        return (
       <section>
-        {cues.map((cue) => (
-          <article key={cue._id} style={styles.card}>
+        {cues.map((cue) => {
+          const isNow = currentCue && cue._id === currentCue._id;
+          const isNext = !isNow && nextCue && cue._id === nextCue._id;
+          const isDone = cue.status === 'Completed';
+          return (
+          <article
+            key={cue._id}
+            style={{
+              ...styles.card,
+              border: isNow ? '2px solid #0f766e' : '1px solid #e2e8f0',
+              background: isNow ? '#f0fdfa' : isDone ? '#f8fafc' : '#fff',
+              borderLeft: isNow ? '6px solid #0f766e' : '6px solid #e2e8f0',
+              opacity: isDone ? 0.75 : 1,
+              boxShadow: isNow ? '0 8px 24px rgba(15, 118, 110, 0.18)' : undefined
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <strong>{cue.title}</strong>
-              <span style={styles.badge}>{cue.status || 'Scheduled'}</span>
+              <span style={{ ...styles.badge, ...(isNow ? { background: '#0f766e', color: '#fff', borderColor: '#0f766e', fontWeight: 700 } : {}) }}>
+                {isNow ? `ON STAGE NOW · ${cue.status || 'Scheduled'}` : isNext ? `NEXT UP · ${cue.status || 'Scheduled'}` : cue.status || 'Scheduled'}
+              </span>
             </div>
             <p style={{ ...styles.muted, marginBottom: 4 }}>
               {cue.startTime ? new Date(cue.startTime).toLocaleString() : 'No start time'}
@@ -222,8 +249,11 @@ export default function LiveConsole() {
               })}
             </div>
           </article>
-        ))}
+          );
+        })}
       </section>
+        );
+      })()}
     </main>
   );
 }
