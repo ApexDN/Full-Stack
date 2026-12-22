@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { io } from 'socket.io-client';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
 
 const styles = {
   page: { fontFamily: 'system-ui', maxWidth: 960, margin: '0 auto', padding: 24 },
@@ -44,6 +46,7 @@ export default function LiveConsole() {
   const [error, setError] = useState('');
   const [now, setNow] = useState(new Date());
   const [savingId, setSavingId] = useState('');
+  const [socketStatus, setSocketStatus] = useState('Offline');
 
   async function loadCues(id = eventId) {
     const cleanId = id.trim();
@@ -106,6 +109,39 @@ export default function LiveConsole() {
   }, []);
 
   useEffect(() => {
+    if (!loadedEventId) return undefined;
+    const token = localStorage.getItem('token') || '';
+    const socket = io(SOCKET_URL, {
+      auth: { token },
+      transports: ['websocket']
+    });
+    setSocketStatus('Connecting…');
+    socket.on('connect', () => setSocketStatus('Live'));
+    socket.on('disconnect', () => setSocketStatus('Offline'));
+    socket.on('connect_error', () => setSocketStatus('Offline — login token needed'));
+    socket.on('cue.updated', (payload) => {
+      const cue = payload?.cue || payload?.data || payload;
+      if (!cue || !cue._id) return;
+      if (payload?.eventId && payload.eventId !== loadedEventId) return;
+      setCues((prev) => {
+        let next;
+        if (payload?.action === 'deleted') {
+          next = prev.filter((c) => c._id !== cue._id);
+        } else if (prev.some((c) => c._id === cue._id)) {
+          next = prev.map((c) => (c._id === cue._id ? cue : c));
+        } else {
+          next = [...prev, cue];
+        }
+        return next.sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0));
+      });
+    });
+    return () => {
+      socket.disconnect();
+      setSocketStatus('Offline');
+    };
+  }, [loadedEventId]);
+
+  useEffect(() => {
     if (initialEventId) loadCues(initialEventId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -120,6 +156,7 @@ export default function LiveConsole() {
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{now.toLocaleTimeString()}</div>
           <div style={styles.muted}>{now.toLocaleDateString()}</div>
+          <div style={styles.muted}>Live updates: {socketStatus}</div>
         </div>
       </header>
 
