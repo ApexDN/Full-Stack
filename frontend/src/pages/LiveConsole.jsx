@@ -283,6 +283,24 @@ export default function LiveConsole() {
               {cue.responsible ? ` · ${cue.responsible}` : ''}
             </p>
             <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{countdownText(cue, now)}</p>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              <span style={{ ...styles.badge, ...(cue.reminder30SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : {}) }}>
+                30-min email: {cue.reminder30SentAt ? `Sent ${new Date(cue.reminder30SentAt).toLocaleString()}` : 'Not sent'}
+              </span>
+              <span style={{ ...styles.badge, ...(cue.reminder10SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : {}) }}>
+                10-min email: {cue.reminder10SentAt ? `Sent ${new Date(cue.reminder10SentAt).toLocaleString()}` : 'Not sent'}
+              </span>
+            </div>
+            {Array.isArray(cue.dispatchLog) && cue.dispatchLog.length > 0 ? (
+              <ul style={{ ...styles.muted, margin: '8px 0 0', paddingLeft: 18, fontSize: 13 }}>
+                {cue.dispatchLog.map((entry, i) => (
+                  <li key={i}>
+                    {entry.type} · {entry.status} · {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : ''}
+                    {entry.error ? ` · ${entry.error}` : ''}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
               {['Ready', 'In Progress', 'Completed'].map((status) => {
                 const active = cue.status === status;
