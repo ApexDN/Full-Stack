@@ -1,10 +1,27 @@
 import React from 'react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import LiveConsole from './pages/LiveConsole.jsx';
 
-export default function App() {
+function Home() {
   return (
     <main style={{ fontFamily: 'system-ui', padding: 32 }}>
       <h1>EventFlow EMS</h1>
       <p>Full-stack Event Management System — foundation running.</p>
+      <p>
+        <Link to="/console">Open Live Stage Console</Link>
+      </p>
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/console" element={<LiveConsole />} />
+        <Route path="/events/:eventId/console" element={<LiveConsole />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
