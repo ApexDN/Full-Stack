@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -84,6 +84,7 @@ export default function Login() {
           <button style={styles.button} type="submit" disabled={loading}>{loading ? 'Logging in…' : 'Login'}</button>
         </form>
         {error ? <p>{error}</p> : null}
+        <p style={styles.muted}>New here? <Link to="/register">Create account</Link></p>
       </section>
     </main>
   );
