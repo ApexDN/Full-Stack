@@ -14,14 +14,36 @@ const styles = {
   badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: '#ecfeff', border: '1px solid #a5f3fc', fontSize: 12 }
 };
 
+function formatDuration(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  return `${m}m ${s}s`;
+}
+
+function countdownText(cue, now) {
+  if (!cue.startTime) return '';
+  const start = new Date(cue.startTime).getTime();
+  const end = start + (Number(cue.durationMin) || 10) * 60000;
+  const t = now.getTime();
+  if (t < start) return `Starts in ${formatDuration(start - t)}`;
+  if (t < end) return `Live now · ends in ${formatDuration(end - t)}`;
+  return 'Ended';
+}
+
 export default function LiveConsole() {
   const { eventId: routeEventId } = useParams();
   const [searchParams] = useSearchParams();
   const initialEventId = routeEventId || searchParams.get('eventId') || localStorage.getItem('eventId') || '';
   const [eventId, setEventId] = useState(initialEventId);
+  const [loadedEventId, setLoadedEventId] = useState('');
   const [cues, setCues] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [now, setNow] = useState(new Date());
+  const [savingId, setSavingId] = useState('');
 
   async function loadCues(id = eventId) {
     const cleanId = id.trim();
@@ -30,6 +52,7 @@ export default function LiveConsole() {
       return;
     }
     localStorage.setItem('eventId', cleanId);
+    setLoadedEventId(cleanId);
     setLoading(true);
     setError('');
     try {
@@ -50,6 +73,38 @@ export default function LiveConsole() {
     }
   }
 
+  async function updateStatus(cue, status) {
+    const id = (loadedEventId || eventId).trim();
+    if (!id) return;
+    setSavingId(cue._id);
+    setError('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/events/${id}/cues/${cue._id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ status })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) {
+        throw new Error(body.message || 'Could not update status');
+      }
+      setCues((prev) => prev.map((c) => (c._id === cue._id ? body.data : c)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingId('');
+    }
+  }
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     if (initialEventId) loadCues(initialEventId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,9 +112,15 @@ export default function LiveConsole() {
 
   return (
     <main style={styles.page}>
-      <header style={styles.header}>
-        <h1 style={{ margin: '0 0 6px' }}>Live Stage Console</h1>
-        <p style={{ ...styles.muted, margin: 0 }}>Run sheet for event day. Enter an event ID to load its stage cues.</p>
+      <header style={{ ...styles.header, display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <div>
+          <h1 style={{ margin: '0 0 6px' }}>Live Stage Console</h1>
+          <p style={{ ...styles.muted, margin: 0 }}>Run sheet for event day. Enter an event ID to load its stage cues.</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{now.toLocaleTimeString()}</div>
+          <div style={styles.muted}>{now.toLocaleDateString()}</div>
+        </div>
       </header>
 
       <form
@@ -99,6 +160,30 @@ export default function LiveConsole() {
               {cue.performerName || 'No performer'}
               {cue.responsible ? ` · ${cue.responsible}` : ''}
             </p>
+            <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{countdownText(cue, now)}</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+              {['Ready', 'In Progress', 'Completed'].map((status) => {
+                const active = cue.status === status;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    disabled={savingId === cue._id}
+                    onClick={() => updateStatus(cue, status)}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      border: active ? '1px solid transparent' : '1px solid #cbd5e1',
+                      background: active ? '#0f766e' : '#fff',
+                      color: active ? '#fff' : '#0f172a',
+                      cursor: savingId === cue._id ? 'wait' : 'pointer'
+                    }}
+                  >
+                    {status}
+                  </button>
+                );
+              })}
+            </div>
           </article>
         ))}
       </section>
