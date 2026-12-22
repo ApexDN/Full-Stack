@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import LiveConsole from './pages/LiveConsole.jsx';
+import Login from './pages/Login.jsx';
 
 function Home() {
   return (
@@ -8,7 +9,7 @@ function Home() {
       <h1>EventFlow EMS</h1>
       <p>Full-stack Event Management System — foundation running.</p>
       <p>
-        <Link to="/console">Open Live Stage Console</Link>
+        <Link to="/login">Login</Link> · <Link to="/console">Open Live Stage Console</Link>
       </p>
     </main>
   );
@@ -19,6 +20,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/console" element={<LiveConsole />} />
         <Route path="/events/:eventId/console" element={<LiveConsole />} />
       </Routes>
