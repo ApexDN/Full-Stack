@@ -47,6 +47,8 @@ export default function LiveConsole() {
   const [now, setNow] = useState(new Date());
   const [savingId, setSavingId] = useState('');
   const [socketStatus, setSocketStatus] = useState('Offline');
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
 
   async function loadCues(id = eventId) {
     const cleanId = id.trim();
@@ -100,6 +102,50 @@ export default function LiveConsole() {
       setError(err.message);
     } finally {
       setSavingId('');
+    }
+  }
+
+  async function createCue(e) {
+    e.preventDefault();
+    const id = (loadedEventId || eventId).trim();
+    if (!id) {
+      setError('Enter an event ID first.');
+      return;
+    }
+    if (!form.title.trim() || !form.startTime) {
+      setError('Cue title and start time are required.');
+      return;
+    }
+    setCreating(true);
+    setError('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/events/${id}/cues`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          title: form.title.trim(),
+          performerName: form.performerName.trim(),
+          performerEmail: form.performerEmail.trim().toLowerCase(),
+          startTime: new Date(form.startTime).toISOString(),
+          durationMin: Number(form.durationMin) || 10,
+          responsible: form.responsible.trim()
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) {
+        throw new Error(body.message || 'Could not add cue');
+      }
+      setLoadedEventId(id);
+      setCues((prev) => [...prev, body.data].sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0)));
+      setForm({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -176,6 +222,18 @@ export default function LiveConsole() {
         />
         <button style={styles.button} type="submit" disabled={loading}>
           {loading ? 'Loading…' : 'Load cues'}
+        </button>
+      </form>
+
+      <form onSubmit={createCue} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8, marginBottom: 20 }}>
+        <input style={styles.input} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
+        <input style={styles.input} value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
+        <input style={styles.input} type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
+        <input style={styles.input} type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
+        <input style={styles.input} type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
+        <input style={styles.input} value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
+        <button style={styles.button} type="submit" disabled={creating}>
+          {creating ? 'Adding…' : 'Add cue'}
         </button>
       </form>
 
