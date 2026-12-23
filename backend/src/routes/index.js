@@ -6,6 +6,7 @@ import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
+import expenseRoutes from './expenseRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -20,6 +21,7 @@ router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
 
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
+router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)
 
 // Other modules mount here as they are built (all use the same ID constraint):
