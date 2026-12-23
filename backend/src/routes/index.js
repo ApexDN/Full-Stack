@@ -4,6 +4,8 @@ import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
 import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
+import eventRoutes from './eventRoutes.js';
+import calendarRoutes from './calendarRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -14,7 +16,8 @@ router.use('/auth', authRoutes);
 router.use('/hotels', hotelRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
-// router.use('/events/calendar', calendarRoutes);   // Yenara
+router.use('/events', eventRoutes);
+router.use('/events/calendar', calendarRoutes);
 
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)

@@ -14,8 +14,7 @@ jest.unstable_mockModule('../models/User.js', () => ({
 }));
 
 const { initializeSocket } = await import('../sockets/index.js');
-const { emitDomain } = await import('../services/eventBus.js');
-
+const { emitDomain, eventBus } = await import('../services/eventBus.js');
 const TEST_TIMEOUT_MS = 10000;
 const SOCKET_TIMEOUT_MS = 3000;
 
@@ -158,6 +157,63 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     expect(adminPayload).toMatchObject(payload);
     expect(organizerPayload.timestamp).toEqual(expect.any(String));
   }, TEST_TIMEOUT_MS);
+
+  // Yenara — Verify private Event update delivery
+it('delivers event.updated only to authorized users', async () => {
+
+  const owner = userRecord({
+    id: ORGANIZER_ID,
+    role: 'organizer'
+  });
+
+  const other = userRecord({
+    id: '665a1f2b8c9d4e0012345675',
+    role: 'organizer'
+  });
+
+  const admin = userRecord({
+    id: '665a1f2b8c9d4e0012345677',
+    role: 'platform_admin'
+  });
+
+  const ownerClient = await connectClient(owner);
+  const otherClient = await connectClient(other);
+  const adminClient = await connectClient(admin);
+
+  const ownerEvent = waitForEvent(
+    ownerClient,
+    'event.updated'
+  );
+
+  const adminEvent = waitForEvent(
+    adminClient,
+    'event.updated'
+  );
+
+  const noOtherEvent = assertNoEvent(
+    otherClient,
+    'event.updated'
+  );
+
+  const payload = {
+    eventId: 'event123',
+    organizerId: ORGANIZER_ID,
+    action: 'updated'
+  };
+
+  eventBus.emit('event.updated', payload);
+
+  const [ownerPayload, adminPayload] =
+    await Promise.all([
+      ownerEvent,
+      adminEvent,
+      noOtherEvent
+    ]);
+
+  expect(ownerPayload).toMatchObject(payload);
+  expect(adminPayload).toMatchObject(payload);
+
+}, TEST_TIMEOUT_MS);
 
   it('sends notification.new only to the targeted user room', async () => {
     const attendee = userRecord({ id: ATTENDEE_ID, role: 'attendee' });

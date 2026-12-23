@@ -51,6 +51,29 @@ export function initializeSocket(httpServer) {
     emitPayload(io, 'role:organizer', 'cue.updated', normalized);
     emitPayload(io, 'role:platform_admin', 'cue.updated', normalized);
   });
+  
+  // Yenara — Event real-time updates
+eventBus.on('event.updated', (payload) => {
+
+  const normalized = normalizeDomainPayload(payload);
+
+  if (normalized.organizerId) {
+
+    io.to(`user:${normalized.organizerId}`)
+      .to('role:platform_admin')
+      .emit('event.updated', normalized);
+
+  } else {
+
+    emitPayload(
+      io,
+      'role:platform_admin',
+      'event.updated',
+      normalized
+    );
+
+  }
+});
 
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
