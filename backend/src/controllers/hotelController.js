@@ -237,3 +237,52 @@ export const assignHotelAdmin = async (req, res, next) => {
     }
   }
 };
+
+export const getHotelDashboard = async (req, res, next) => {
+  try {
+    if (req.user.role !== 'hotel_admin' || !req.user.hotelId) {
+      return fail(res, 'No hotel is assigned to this account', 404);
+    }
+
+    const hotel = await Hotel.findById(req.user.hotelId);
+
+    if (!hotel) {
+      return fail(res, 'Assigned hotel not found', 404);
+    }
+
+    const menus = await Menu.find({ hotelId: hotel._id });
+
+    const totalCapacity = hotel.halls.reduce(
+      (total, hall) => total + (hall.capacity || 0),
+      0
+    );
+
+    const averageMenuPrice = menus.length
+      ? menus.reduce((total, menu) => total + menu.pricePerPerson, 0) / menus.length
+      : 0;
+
+    const menuTypes = [...new Set(menus.map((menu) => menu.type))];
+
+    const dashboard = {
+      hotel: {
+        id: hotel._id,
+        name: hotel.name,
+        location: hotel.location,
+        approvalStatus: hotel.approvalStatus
+      },
+      hallSummary: {
+        totalHalls: hotel.halls.length,
+        totalCapacity
+      },
+      menuSummary: {
+        totalMenus: menus.length,
+        menuTypes,
+        averagePricePerPerson: Number(averageMenuPrice.toFixed(2))
+      }
+    };
+
+    return ok(res, dashboard, 'Hotel dashboard retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
