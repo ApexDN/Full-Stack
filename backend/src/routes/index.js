@@ -6,6 +6,8 @@ import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
+import performerRoutes from './performerRoutes.js';
+import suggestionRoutes from './suggestionRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -18,7 +20,9 @@ router.use('/hotels/:hotelId/menus', menuRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
 router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
+router.use('/performers', performerRoutes);                              // Chamika
 
+router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)
 
@@ -26,7 +30,6 @@ router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks
 // router.use('/events', eventRoutes);                  // Yenara
 // router.use('/hotels', hotelRoutes);                  // Sandeka
 // router.use(`/events/${ID}/layout`, layoutRoutes);    // Dewmith
-// router.use('/performers', performerRoutes);          // Chamika
 // router.use('/orders', orderRoutes);                  // Udara
 // router.use(`/events/${ID}/bookings`, bookingRoutes); // Amasha
 

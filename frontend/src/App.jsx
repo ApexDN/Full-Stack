@@ -4,6 +4,9 @@ import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import TasksTemplates from './pages/TasksTemplates.jsx';
+import PerformerCatalogue from './pages/performers/PerformerCatalogue.jsx';
+import PerformerAvailability from './pages/performers/PerformerAvailability.jsx';
+import PerformerSuggestions from './pages/performers/PerformerSuggestions.jsx';
 
 function Home() {
   return (
@@ -11,7 +14,7 @@ function Home() {
       <h1>EventFlow EMS</h1>
       <p>Full-stack Event Management System — foundation running.</p>
       <p>
-        <Link to="/login">Login</Link> · <Link to="/register">Register</Link> · <Link to="/console">Open Live Stage Console</Link> · <Link to="/tasks">Tasks &amp; Templates</Link>
+        <Link to="/login">Login</Link> · <Link to="/register">Register</Link> · <Link to="/console">Open Live Stage Console</Link> · <Link to="/tasks">Tasks &amp; Templates</Link> · <Link to="/performers">Performers</Link>
       </p>
     </main>
   );
@@ -28,6 +31,10 @@ export default function App() {
         <Route path="/events/:eventId/console" element={<LiveConsole />} />
         <Route path="/tasks" element={<TasksTemplates />} />
         <Route path="/events/:eventId/tasks" element={<TasksTemplates />} />
+        <Route path="/performers" element={<PerformerCatalogue />} />
+        <Route path="/performers/suggestions" element={<PerformerSuggestions />} />
+        <Route path="/performers/:id/availability" element={<PerformerAvailability />} />
+        <Route path="/events/:eventId/performer-suggestions" element={<PerformerSuggestions />} />
       </Routes>
     </BrowserRouter>
   );
