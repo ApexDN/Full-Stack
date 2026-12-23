@@ -32,6 +32,7 @@ export async function runCueReminders(nowOverride = null) {
 
   for (const cue of cues) {
     const due = dueReminders(now, cue);
+    let reminderSent = false;
 
     if (due.includes('30min')) {
       const r = await sendMail({
@@ -42,6 +43,7 @@ export async function runCueReminders(nowOverride = null) {
       cue.reminder30SentAt = new Date();
       cue.dispatchLog.push({ type: '30min', status: r.status === 'sent' ? 'sent' : 'failed' });
       eventBus.emit('notification.new', { eventId: cue.eventId, type: 'cue-reminder', cueId: cue._id, reminder: '30min', status: r.status });
+      reminderSent = true;
       results.push({ cueId: cue._id, type: '30min', status: r.status });
     }
 
@@ -54,10 +56,14 @@ export async function runCueReminders(nowOverride = null) {
       cue.reminder10SentAt = new Date();
       cue.dispatchLog.push({ type: '10min', status: r.status === 'sent' ? 'sent' : 'failed' });
       eventBus.emit('notification.new', { eventId: cue.eventId, type: 'cue-reminder', cueId: cue._id, reminder: '10min', status: r.status });
+      reminderSent = true;
       results.push({ cueId: cue._id, type: '10min', status: r.status });
     }
 
     if (cue.isModified()) await cue.save();
+    if (reminderSent) {
+      eventBus.emit('cue.updated', { eventId: cue.eventId, cue, action: 'updated' });
+    }
   }
 
   return results;
