@@ -10,6 +10,7 @@ import calendarRoutes from './calendarRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import supplierRoutes from './supplierRoutes.js';
 import financeRoutes from './financeRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
@@ -18,6 +19,7 @@ const ID = ':eventId([0-9a-fA-F]{24})';
 
 const router = Router();
 router.use('/auth', authRoutes);
+router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
 router.use('/hotel', hotelDashboardRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);

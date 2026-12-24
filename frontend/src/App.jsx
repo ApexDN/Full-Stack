@@ -5,6 +5,7 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import TasksTemplates from './pages/TasksTemplates.jsx';
 import Finance from './pages/Finance.jsx';
+import Notifications from './pages/Notifications.jsx';
 
 function Home() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/tasks" element={<TasksTemplates />} />
         <Route path="/events/:eventId/tasks" element={<TasksTemplates />} />
         <Route path="/finance" element={<Finance />} />
+          <Route path="/notifications" element={<Notifications />} />
       </Routes>
     </BrowserRouter>
   );
