@@ -28,6 +28,10 @@ const ORGANIZER_ID = '665a1f2b8c9d4e0012345678';
 const ATTENDEE_ID = '665a1f2b8c9d4e0012345679';
 const OTHER_ORGANIZER_ID = '665a1f2b8c9d4e0012345675';
 const ADMIN_ID = '665a1f2b8c9d4e0012345677';
+const HOTEL_ADMIN_ID = '665a1f2b8c9d4e0012345676';
+const OTHER_HOTEL_ADMIN_ID = '665a1f2b8c9d4e0012345674';
+const VENUE_ID = '665a1f2b8c9d4e0012345701';
+const OTHER_VENUE_ID = '665a1f2b8c9d4e0012345702';
 const EVENT_ID = '665a1f2b8c9d4e0012345601';
 
 let httpServer;
@@ -286,6 +290,35 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     await noOtherEvent;
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(received).toHaveLength(1);
+  }, TEST_TIMEOUT_MS);
+
+  it('forwards layout.sent to the event room and hotel admins of the venue', async () => {
+    const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, venueId: VENUE_ID, status: 'published', moderationStatus: 'approved' };
+    mockEvent(event);
+
+    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const hotelClient = await connectClient(userRecord({ id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: VENUE_ID }));
+    const otherHotelClient = await connectClient(userRecord({ id: OTHER_HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: OTHER_VENUE_ID }));
+    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+
+    await expect(joinEvent(ownerClient, EVENT_ID)).resolves.toMatchObject({ ok: true });
+
+    const ownerEvent = waitForEvent(ownerClient, 'layout.sent');
+    const hotelEvent = waitForEvent(hotelClient, 'layout.sent');
+    const noOtherHotelEvent = assertNoEvent(otherHotelClient, 'layout.sent');
+    const noOtherEvent = assertNoEvent(otherClient, 'layout.sent');
+
+    const payload = {
+      eventId: EVENT_ID,
+      venueId: VENUE_ID,
+      action: 'sent',
+      data: { items: [{ id: 'table-1', type: 'table', x: 1, y: 2, w: 3, h: 4 }] },
+    };
+    eventBus.emit('layout.sent', payload);
+
+    const [ownerPayload, hotelPayload] = await Promise.all([ownerEvent, hotelEvent, noOtherHotelEvent, noOtherEvent]);
+    expect(ownerPayload).toMatchObject(payload);
+    expect(hotelPayload).toMatchObject(payload);
   }, TEST_TIMEOUT_MS);
 
   it('sends notification.new only to the targeted user room', async () => {
