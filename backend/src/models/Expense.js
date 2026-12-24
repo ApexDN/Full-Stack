@@ -6,7 +6,7 @@ const expenseSchema = new mongoose.Schema({
   category: { type: String, required: true, trim: true },
   amount: { type: Number, required: true, min: 0 },
   date: { type: Date, default: Date.now },
-  status: { type: String, enum: ['Pending', 'Paid'], default: 'Pending' },
+  status: { type: String, enum: ['Pending', 'Approved', 'Paid'], default: 'Pending' },
   supplierId: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier', default: null }
 }, { timestamps: true });
 

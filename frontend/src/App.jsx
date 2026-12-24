@@ -7,6 +7,7 @@ import TasksTemplates from './pages/TasksTemplates.jsx';
 import PerformerCatalogue from './pages/performers/PerformerCatalogue.jsx';
 import PerformerAvailability from './pages/performers/PerformerAvailability.jsx';
 import PerformerSuggestions from './pages/performers/PerformerSuggestions.jsx';
+import Finance from './pages/Finance.jsx';
 
 function Home() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/performers/suggestions" element={<PerformerSuggestions />} />
         <Route path="/performers/:id/availability" element={<PerformerAvailability />} />
         <Route path="/events/:eventId/performer-suggestions" element={<PerformerSuggestions />} />
+        <Route path="/finance" element={<Finance />} />
       </Routes>
     </BrowserRouter>
   );
