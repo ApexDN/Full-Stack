@@ -12,11 +12,14 @@ const styles = {
   badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: '#ecfeff', border: '1px solid #a5f3fc', fontSize: 12 },
   chip: { padding: '8px 12px', borderRadius: 999, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' },
   chipActive: { padding: '8px 12px', borderRadius: 999, border: '1px solid transparent', background: '#0f766e', color: '#fff', cursor: 'pointer' },
-  smallBtn: { padding: '6px 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: 13 }
+  smallBtn: { padding: '6px 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: 13 },
+  textarea: { padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, width: '100%', fontFamily: 'inherit', resize: 'vertical' },
+  sectionTitle: { marginTop: 32, marginBottom: 4 }
 };
 
 const FILTERS = ['All', 'To Do', 'In Progress', 'Blocked', 'Completed'];
 const STATUSES = ['To Do', 'In Progress', 'Blocked', 'Completed'];
+const REQ_STATUSES = ['Pending', 'Confirmed', 'Completed'];
 
 export default function TasksTemplates() {
   const { eventId: routeEventId } = useParams();
@@ -33,6 +36,15 @@ export default function TasksTemplates() {
   const [applyingId, setApplyingId] = useState('');
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', priority: 'Medium', dueDate: '', status: 'To Do' });
+  const [requirements, setRequirements] = useState([]);
+  const [reqCreating, setReqCreating] = useState(false);
+  const [reqSavingId, setReqSavingId] = useState('');
+  const [reqForm, setReqForm] = useState({ title: '', category: 'General', description: '' });
+  const [creatingTemplate, setCreatingTemplate] = useState(false);
+  const [tplForm, setTplForm] = useState({ name: '', eventType: 'General', checklist: '', requirements: '' });
+  const [notepad, setNotepad] = useState('');
+  const [notepadSaving, setNotepadSaving] = useState(false);
+  const [notepadSavedAt, setNotepadSavedAt] = useState('');
 
   function authHeaders(extra = {}) {
     const token = localStorage.getItem('token');
@@ -49,20 +61,32 @@ export default function TasksTemplates() {
     setLoading(true);
     setError('');
     try {
-      const [taskRes, tplRes] = await Promise.all([
+      const [taskRes, tplRes, reqRes, noteRes] = await Promise.all([
         fetch(`${API_URL}/events/${cleanId}/tasks`, { headers: authHeaders() }),
-        fetch(`${API_URL}/events/${cleanId}/templates`, { headers: authHeaders() })
+        fetch(`${API_URL}/events/${cleanId}/templates`, { headers: authHeaders() }),
+        fetch(`${API_URL}/events/${cleanId}/requirements`, { headers: authHeaders() }),
+        fetch(`${API_URL}/events/${cleanId}/notepad`, { headers: authHeaders() })
       ]);
       const taskBody = await taskRes.json().catch(() => ({}));
       const tplBody = await tplRes.json().catch(() => ({}));
+      const reqBody = await reqRes.json().catch(() => ({}));
+      const noteBody = await noteRes.json().catch(() => ({}));
       if (!taskRes.ok || taskBody.success === false) throw new Error(taskBody.message || 'Could not load tasks');
       if (!tplRes.ok || tplBody.success === false) throw new Error(tplBody.message || 'Could not load templates');
+      if (!reqRes.ok || reqBody.success === false) throw new Error(reqBody.message || 'Could not load requirements');
+      if (!noteRes.ok || noteBody.success === false) throw new Error(noteBody.message || 'Could not load notepad');
       setLoadedEventId(cleanId);
       setTasks(Array.isArray(taskBody.data) ? taskBody.data : []);
       setTemplates(Array.isArray(tplBody.data) ? tplBody.data : []);
+      setRequirements(Array.isArray(reqBody.data) ? reqBody.data : []);
+      setNotepad(noteBody.data?.content || '');
+      setNotepadSavedAt('');
     } catch (err) {
       setTasks([]);
       setTemplates([]);
+      setRequirements([]);
+      setNotepad('');
+      setNotepadSavedAt('');
       setError(err.message);
     } finally {
       setLoading(false);
@@ -125,6 +149,135 @@ export default function TasksTemplates() {
       setError(err.message);
     } finally {
       setSavingId('');
+    }
+  }
+
+  async function createRequirement(e) {
+    e.preventDefault();
+    const id = (loadedEventId || eventId).trim();
+    if (!id) {
+      setError('Enter an event ID first.');
+      return;
+    }
+    if (!reqForm.title.trim()) {
+      setError('Requirement title is required.');
+      return;
+    }
+    setReqCreating(true);
+    setError('');
+    try {
+      const payload = {
+        title: reqForm.title.trim(),
+        category: reqForm.category.trim() || 'General',
+        description: reqForm.description.trim()
+      };
+      const res = await fetch(`${API_URL}/events/${id}/requirements`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'Could not add requirement');
+      setLoadedEventId(id);
+      setRequirements((prev) => [body.data, ...prev]);
+      setReqForm({ title: '', category: 'General', description: '' });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReqCreating(false);
+    }
+  }
+
+  async function updateRequirementStatus(reqItem, status) {
+    const id = loadedEventId;
+    if (!id) return;
+    setReqSavingId(reqItem._id);
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/events/${id}/requirements/${reqItem._id}`, {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'Could not update requirement');
+      setRequirements((prev) => prev.map((r) => (r._id === reqItem._id ? body.data : r)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReqSavingId('');
+    }
+  }
+
+  async function createTemplate(e) {
+    e.preventDefault();
+    const id = (loadedEventId || eventId).trim();
+    if (!id) {
+      setError('Enter an event ID first.');
+      return;
+    }
+    if (!tplForm.name.trim()) {
+      setError('Template name is required.');
+      return;
+    }
+    setCreatingTemplate(true);
+    setError('');
+    try {
+      const checklist = tplForm.checklist
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((title) => ({ title, priority: 'Medium' }));
+      const requirements = tplForm.requirements
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((title) => ({ category: 'General', title }));
+      const payload = {
+        name: tplForm.name.trim(),
+        eventType: tplForm.eventType.trim() || 'General',
+        checklist,
+        requirements
+      };
+      const res = await fetch(`${API_URL}/events/${id}/templates`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'Could not create template');
+      setTemplates((prev) => [body.data, ...prev]);
+      setTplForm({ name: '', eventType: 'General', checklist: '', requirements: '' });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCreatingTemplate(false);
+    }
+  }
+
+  async function saveNotepad(e) {
+    e.preventDefault();
+    const id = loadedEventId;
+    if (!id) {
+      setError('Load an event first.');
+      return;
+    }
+    setNotepadSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/events/${id}/notepad`, {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ content: notepad })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'Could not save notepad');
+      setNotepad(body.data?.content || '');
+      setNotepadSavedAt(new Date().toLocaleTimeString());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setNotepadSaving(false);
     }
   }
 
@@ -228,7 +381,75 @@ export default function TasksTemplates() {
         ))}
       </section>
 
-      <h2 style={{ marginTop: 32 }}>Templates</h2>
+      <h2 style={styles.sectionTitle}>Requirements</h2>
+      <p style={styles.muted}>Client/event requirements for the loaded event.</p>
+
+      <form onSubmit={createRequirement} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8, marginBottom: 16 }}>
+        <input style={styles.input} value={reqForm.title} onChange={(e) => setReqForm({ ...reqForm, title: e.target.value })} placeholder="Requirement title *" aria-label="Requirement title" />
+        <input style={styles.input} value={reqForm.category} onChange={(e) => setReqForm({ ...reqForm, category: e.target.value })} placeholder="Category" aria-label="Requirement category" />
+        <input style={styles.input} value={reqForm.description} onChange={(e) => setReqForm({ ...reqForm, description: e.target.value })} placeholder="Description" aria-label="Requirement description" />
+        <button style={styles.button} type="submit" disabled={reqCreating}>{reqCreating ? 'Adding…' : 'Add requirement'}</button>
+      </form>
+
+      <section>
+        {!loading && requirements.length === 0 ? <p style={styles.muted}>No requirements found.</p> : null}
+        {requirements.map((reqItem) => (
+          <article key={reqItem._id} style={{ ...styles.card, opacity: reqItem.status === 'Completed' ? 0.75 : 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <strong>{reqItem.title}</strong>
+              <span style={styles.badge}>{reqItem.category || 'General'}</span>
+            </div>
+            {reqItem.description ? <p style={{ ...styles.muted, marginBottom: 4 }}>{reqItem.description}</p> : null}
+            <p style={{ margin: '4px 0 0' }}>
+              <span style={styles.badge}>{reqItem.status || 'Pending'}</span>{' '}
+              <span style={styles.muted}>Source: {reqItem.source || 'client'}</span>
+            </p>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
+              {REQ_STATUSES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={reqSavingId === reqItem._id}
+                  onClick={() => updateRequirementStatus(reqItem, s)}
+                  style={{ ...styles.smallBtn, ...(reqItem.status === s ? { background: '#0f766e', color: '#fff', borderColor: '#0f766e' } : {}) }}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <h2 style={styles.sectionTitle}>Notepad</h2>
+      <p style={styles.muted}>Internal notes for the loaded event. Saved per event.</p>
+      <form onSubmit={saveNotepad} style={{ marginBottom: 8 }}>
+        <textarea
+          style={{ ...styles.textarea, minHeight: 120 }}
+          value={notepad}
+          onChange={(e) => { setNotepad(e.target.value); setNotepadSavedAt(''); }}
+          placeholder="Write event notes here…"
+          aria-label="Event notepad"
+        />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
+          <button style={styles.button} type="submit" disabled={!loadedEventId || notepadSaving}>
+            {notepadSaving ? 'Saving…' : 'Save notepad'}
+          </button>
+          {notepadSavedAt ? <span style={styles.muted}>Saved at {notepadSavedAt}</span> : null}
+        </div>
+      </form>
+
+      <h2 style={styles.sectionTitle}>Templates</h2>
+      <p style={styles.muted}>Create a reusable template, then apply it to the loaded event.</p>
+
+      <form onSubmit={createTemplate} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginBottom: 16 }}>
+        <input style={styles.input} value={tplForm.name} onChange={(e) => setTplForm({ ...tplForm, name: e.target.value })} placeholder="Template name *" aria-label="Template name" />
+        <input style={styles.input} value={tplForm.eventType} onChange={(e) => setTplForm({ ...tplForm, eventType: e.target.value })} placeholder="Event type" aria-label="Template event type" />
+        <textarea style={{ ...styles.textarea, minHeight: 84 }} value={tplForm.checklist} onChange={(e) => setTplForm({ ...tplForm, checklist: e.target.value })} placeholder={"Checklist items — one per line\nExample:\nBook venue\nConfirm catering"} aria-label="Template checklist" />
+        <textarea style={{ ...styles.textarea, minHeight: 84 }} value={tplForm.requirements} onChange={(e) => setTplForm({ ...tplForm, requirements: e.target.value })} placeholder={"Requirements — one per line\nExample:\nStage lighting\nPower backup"} aria-label="Template requirements" />
+        <button style={styles.button} type="submit" disabled={creatingTemplate}>{creatingTemplate ? 'Creating…' : 'Create template'}</button>
+      </form>
+
       <section>
         {!loading && templates.length === 0 ? <p style={styles.muted}>No templates yet.</p> : null}
         {templates.map((tpl) => (
