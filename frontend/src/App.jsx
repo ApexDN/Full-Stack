@@ -15,14 +15,6 @@ import { getUser } from './auth.js';
 function Home() {
   const user = getUser();
   return (
-<<<<<<< HEAD
-    <main style={{ fontFamily: 'system-ui', padding: 32 }}>
-      <h1>EventFlow EMS</h1>
-      <p>Full-stack Event Management System — foundation running.</p>
-      <p>
-        <Link to="/login">Login</Link> · <Link to="/register">Register</Link> · <Link to="/console">Open Live Stage Console</Link> · <Link to="/tasks">Tasks &amp; Templates</Link> · <Link to="/performers">Performers</Link>
-      </p>
-=======
     <main className="page">
       <section className="hero">
         <h1>EventFlow EMS</h1>
@@ -48,8 +40,11 @@ function Home() {
           <strong>Tasks &amp; Templates</strong>
           <span>Track deliverables, requirements, reusable templates, and internal notes per event.</span>
         </Link>
+        <Link className="quick-link" to="/performers">
+          <strong>Performers</strong>
+          <span>Browse the performer catalogue, set availability, and get smart suggestions for your event.</span>
+        </Link>
       </section>
->>>>>>> origin/main
     </main>
   );
 }
