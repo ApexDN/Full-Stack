@@ -79,6 +79,30 @@ export function initializeSocket(httpServer) {
     emitToRooms(io, rooms, 'event.updated', normalized);
   });
 
+  eventBus.on('layout.sent', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    if (!isValidEventId(normalized.eventId)) return;
+
+    const eventRoom = `event:${normalized.eventId}`;
+    emitToRooms(io, [eventRoom], 'layout.sent', normalized);
+
+    // Also reach hotel admins assigned to the venue by the server, even if
+    // they have not joined the event room. Never notify other hotels.
+    if (isValidEventId(normalized.venueId)) {
+      const roomSockets = io.sockets.adapter.rooms.get(eventRoom) || new Set();
+      for (const socket of io.sockets.sockets.values()) {
+        const user = socket.data.user;
+        if (
+          user?.role === 'hotel_admin' &&
+          user.hotelId === String(normalized.venueId) &&
+          !roomSockets.has(socket.id)
+        ) {
+          socket.emit('layout.sent', normalized);
+        }
+      }
+    }
+  });
+
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
 

@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { layoutController } from '../controllers/layoutController.js';
+import { protect, allowRoles } from '../middleware/auth.js';
+import { requireEventAccess } from '../middleware/eventScope.js';
+
+const router = Router({ mergeParams: true });
+
+router.use(protect, requireEventAccess);
+
+const read = allowRoles('organizer', 'platform_admin', 'hotel_admin');
+const write = allowRoles('organizer', 'platform_admin');
+
+router.get('/', read, layoutController.list);
+router.get('/:id', read, layoutController.getOne);
+router.post('/', write, layoutController.create);
+router.post('/send', write, layoutController.send);
+router.put('/:id', write, layoutController.update);
+router.delete('/:id', write, layoutController.remove);
+
+export default router;
