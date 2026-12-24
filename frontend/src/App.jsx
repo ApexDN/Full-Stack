@@ -5,6 +5,9 @@ import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import TasksTemplates from './pages/TasksTemplates.jsx';
+import PerformerCatalogue from './pages/performers/PerformerCatalogue.jsx';
+import PerformerAvailability from './pages/performers/PerformerAvailability.jsx';
+import PerformerSuggestions from './pages/performers/PerformerSuggestions.jsx';
 import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
 import { getUser } from './auth.js';
@@ -37,6 +40,10 @@ function Home() {
           <strong>Tasks &amp; Templates</strong>
           <span>Track deliverables, requirements, reusable templates, and internal notes per event.</span>
         </Link>
+        <Link className="quick-link" to="/performers">
+          <strong>Performers</strong>
+          <span>Browse the performer catalogue, set availability, and get smart suggestions for your event.</span>
+        </Link>
       </section>
     </main>
   );
@@ -54,6 +61,10 @@ export default function App() {
         <Route path="/events/:eventId/console" element={<LiveConsole />} />
         <Route path="/tasks" element={<TasksTemplates />} />
         <Route path="/events/:eventId/tasks" element={<TasksTemplates />} />
+        <Route path="/performers" element={<PerformerCatalogue />} />
+        <Route path="/performers/suggestions" element={<PerformerSuggestions />} />
+        <Route path="/performers/:id/availability" element={<PerformerAvailability />} />
+        <Route path="/events/:eventId/performer-suggestions" element={<PerformerSuggestions />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
       </Routes>
