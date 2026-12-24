@@ -7,9 +7,14 @@ import menuRoutes from './menuRoutes.js';
 import hotelDashboardRoutes from './hotelDashboardRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
+import performerRoutes from './performerRoutes.js';
+import suggestionRoutes from './suggestionRoutes.js';
+import bookingRoutes from './bookingRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import supplierRoutes from './supplierRoutes.js';
 import financeRoutes from './financeRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
+import layoutRoutes from './layoutRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
@@ -18,13 +23,19 @@ const ID = ':eventId([0-9a-fA-F]{24})';
 
 const router = Router();
 router.use('/auth', authRoutes);
+router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
 router.use('/hotel', hotelDashboardRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
 router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
+router.use('/performers', performerRoutes);                              // Chamika
 
+// Specific sub-resources must be mounted before generic /events/:eventId routers.
+router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
+router.use(`/events/${ID}/bookings`, bookingRoutes);                  // Chamika
+router.use(`/events/${ID}/layout`, layoutRoutes);   // Dewmith
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
@@ -35,9 +46,6 @@ router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks
 // Other modules mount here as they are built (all use the same ID constraint):
 // router.use('/events', eventRoutes);                  // Yenara
 // router.use('/hotels', hotelRoutes);                  // Sandeka
-// router.use(`/events/${ID}/layout`, layoutRoutes);    // Dewmith
-// router.use('/performers', performerRoutes);          // Chamika
 // router.use('/orders', orderRoutes);                  // Udara
-// router.use(`/events/${ID}/bookings`, bookingRoutes); // Amasha
 
 export default router;

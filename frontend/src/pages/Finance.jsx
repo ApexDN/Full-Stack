@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { io } from 'socket.io-client';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const DEMO_EVENT = '665a1f2b8c9d4e0012345001';
 
 // Colours and fonts from the Stitch "expenses_p_l" screen
-const c = { bg: '#15121B', panel: '#100D16', line: '#4A4455', text: '#E8DFEE', muted: '#CCC3D8', purple: '#7D39EB', lime: '#C5FE32', red: '#FFB4AB', lilac: '#D3BBFF', orange: '#F7B98B' };
+export const c = { bg: '#15121B', panel: '#100D16', line: '#4A4455', text: '#E8DFEE', muted: '#CCC3D8', purple: '#7D39EB', lime: '#C5FE32', red: '#FFB4AB', lilac: '#D3BBFF', orange: '#F7B98B' };
 const pill = { padding: '4px 14px', borderRadius: 999, fontWeight: 600, fontSize: 13 };
 const primary = { padding: '10px 22px', border: 0, borderRadius: 999, background: '#D4FC62', color: '#1E2A00', fontWeight: 600, cursor: 'pointer', marginRight: 8 };
 const head = { fontFamily: 'Outfit, sans-serif', margin: '0 0 12px' };
@@ -23,8 +24,25 @@ const emptySupplier = { name: '', contact: '', serviceCategory: '' };
 const MENU = [
   ['Workspace', [['Dashboard', 'dashboard', null], ['Event Wizard', 'add_circle', null], ['Calendar', 'calendar_month', null], ['2D Floor Plan', 'architecture', null]]],
   ['Talent & Stage', [['Performers', 'artist', null], ['Smart Suggestions', 'auto_awesome', null], ['Live Stage Console', 'timer', '/console']]],
-  ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', null], ['Notifications', 'notifications', null]]]
+  ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', null], ['Notifications', 'notifications', '/notifications']]]
 ];
+
+export function Sidebar({ active, unread }) {
+  return (
+      <nav aria-label="Organizer navigation" style={{ width: 240, flexShrink: 0, padding: 16, background: c.panel, borderRight: `1px solid ${c.line}` }}>
+        <h2 style={{ ...head, display: 'flex', alignItems: 'center', gap: 10 }}><img src="/marquee-logo.png" alt="" width="36" height="36" />Marquee</h2>
+        {MENU.map(([group, items]) => <div key={group}>
+          <p style={{ color: c.muted, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>{group}</p>
+          {items.map(([label, icon, to]) => {
+            const content = <><span className="material-symbols-outlined">{icon}</span>{label}
+              {to === '/notifications' && unread > 0 && <b style={{ marginLeft: 'auto', background: c.lime, color: c.bg, borderRadius: 999, padding: '2px 9px', fontSize: 12 }}>{unread}</b>}</>;
+            const style = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, textDecoration: 'none', color: c.text, opacity: to ? 1 : 0.75, ...(to === active && { background: '#2C2832', color: c.lilac }) };
+            return to ? <Link key={label} to={to} style={style}>{content}</Link> : <span key={label} style={style}>{content}</span>;
+          })}
+        </div>)}
+      </nav>
+  );
+}
 
 export default function Finance() {
   const { eventId: routeId } = useParams();
@@ -62,6 +80,13 @@ export default function Finance() {
   }
 
   useEffect(() => { run(); }, []); // load as soon as the page opens
+
+  // Reload when a live notification arrives
+  useEffect(() => {
+    const socket = io(API_URL.replace(/\/api$/, ''), { auth: { token: localStorage.getItem('token') } });
+    socket.on('notification.new', () => run());
+    return () => socket.disconnect();
+  }, [eventId]);
 
   // Adds a new record, or updates it when it already has an _id
   const save = (path, item) => api(item._id ? `${path}/${item._id}` : path, item._id ? 'PUT' : 'POST', item);
@@ -107,17 +132,7 @@ export default function Finance() {
       <style>{'body { margin: 0 }'}</style>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
-      <nav aria-label="Organizer navigation" style={{ width: 240, flexShrink: 0, padding: 16, background: c.panel, borderRight: `1px solid ${c.line}` }}>
-        <h2 style={{ ...head, display: 'flex', alignItems: 'center', gap: 10 }}><img src="/marquee-logo.png" alt="" width="36" height="36" />Marquee</h2>
-        {MENU.map(([group, items]) => <div key={group}>
-          <p style={{ color: c.muted, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>{group}</p>
-          {items.map(([label, icon, to]) => {
-            const content = <><span className="material-symbols-outlined">{icon}</span>{label}</>;
-            const style = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, textDecoration: 'none', color: c.text, opacity: to ? 1 : 0.75, ...(to === '/finance' && { background: '#2C2832', color: c.lilac }) };
-            return to ? <Link key={label} to={to} style={style}>{content}</Link> : <span key={label} style={style}>{content}</span>;
-          })}
-        </div>)}
-      </nav>
+      <Sidebar active="/finance" />
       <div style={{ flex: 1, minWidth: 0 }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '16px 24px', background: c.panel, borderBottom: `1px solid ${c.line}` }}>
         <div><Link to="/" style={{ color: c.muted, textDecoration: 'none' }}>Organizer</Link> &rsaquo; <b>Expenses &amp; P&amp;L</b></div>

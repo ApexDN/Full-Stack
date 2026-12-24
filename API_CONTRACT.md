@@ -22,9 +22,9 @@ Base URL: `/api`  ·  Auth: `Authorization: Bearer <JWT>`
 | Yenara (Event) | `CRUD /api/events`, `PATCH /api/events/:id/publish`, `GET /api/events/calendar?from=&to=` |
 | Sandeka (Hotel/Menu) | `CRUD /api/hotels`, `CRUD /api/hotels/:id/menus`, `GET /api/hotel/dashboard`, `GET /api/events/:id/report` |
 | Dewmith (Layout/Expense) | `CRUD /api/events/:id/layout`, `POST /api/events/:id/layout/send`, `CRUD /api/events/:id/expenses`, `GET /api/events/:id/budget-summary` |
-| Chamika (Performer) | `CRUD /api/performers`, `PUT /api/performers/:id/availability`, `GET /api/events/:id/performer-suggestions?date=&time=&budget=&type=` |
+| Chamika (Performer/Booking) | `CRUD /api/performers`, `PUT /api/performers/:id/availability`, `GET /api/events/:id/performer-suggestions?date=&time=&budget=&type=&guests=`, `CRUD /api/events/:eventId/bookings`, `PATCH /api/events/:eventId/bookings/:id/confirm`, `PATCH /api/events/:eventId/bookings/:id/cancel` |
 | Udara (Orders/Tickets) | `CRUD /api/events/:eventId/ticket-tiers`, `POST /api/orders/checkout`, `GET /api/my-tickets`, `POST /api/checkin/verify`, `GET /api/events/:eventId/ticket-summary` (`{ sold, remaining, revenue, checkIns }`) |
-| Amasha (Booking/Notify) | `CRUD /api/events/:id/bookings`, `PATCH /api/bookings/:id/confirm`, `PATCH /api/bookings/:id/cancel`, `GET /api/notifications` |
+| Amasha (Notify) | `GET /api/notifications` |
 | Dulan (Cue/Task/Req/Note) | `CRUD /api/events/:eventId/cues`, `POST /api/events/:eventId/cues/:id/status`, `GET /api/events/:eventId/cues/logs`, `CRUD /api/events/:eventId/requirements`, `CRUD /api/events/:eventId/tasks`, `GET /api/events/:eventId/templates`, `POST /api/events/:eventId/templates/:id/apply`, `GET/PUT /api/events/:eventId/notepad` |
 
 ## Socket.IO Events (Dewmith — Server Foundation)
@@ -173,9 +173,31 @@ socket.on("cue.updated", (payload) => {
 - The exact `data` fields are illustrative here and must be finalized by the corresponding module owners to reflect their actual model and API response.
 - Payloads must not expose sensitive information such as passwords, JWTs, credentials, or private data for users who are not authorized to receive it.
 
-Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`), and Yenara's Event module emits `event.updated`. Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to authorized rooms — no direct dependency between modules. Event-scoped payloads go to `event:<eventId>` (members authorized via `room:join`); `event.updated` also reaches the event owner and `role:platform_admin`; `notification.new` goes only to a known `user:<userId>` or intended `role:<role>` room.
+Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`), Yenara's Event module emits `event.updated`, and Dewmith's Layout module emits `layout.sent` on successful send. Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to authorized rooms — no direct dependency between modules. Event-scoped payloads go to `event:<eventId>` (members authorized via `room:join`); `event.updated` also reaches the event owner and `role:platform_admin`; `layout.sent` also reaches `hotel_admin` users assigned to the target `venueId`; `notification.new` goes only to a known `user:<userId>` or intended `role:<role>` room.
+
+## Layout API (Dewmith)
+
+All layout routes are scoped under `/api/events/:eventId/layout` and verify the authenticated user's access to the Event using the same rules as `GET /api/events/:id` before touching layout records.
+
+| Method | Path                                | Roles                                             | Description                                  |
+| ------ | ----------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| `GET`  | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`, `hotel_admin`      | List layouts for the event.                  |
+| `GET`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`, `hotel_admin`      | Get one layout.                              |
+| `POST` | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`                     | Create a draft layout.                       |
+| `PUT`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`                     | Update a draft layout (sent layouts: `409`). |
+| `DELETE` | `/api/events/:eventId/layout/:id` | `organizer`, `platform_admin`                     | Delete a draft layout (sent layouts: `409`). |
+| `POST` | `/api/events/:eventId/layout/send`  | `organizer`, `platform_admin`                     | Mark the layout sent and emit `layout.sent`. |
+
+- Layout body accepts only `venueId`, `name`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
+- `venueId` must match the event's venue (or reference an existing hotel when the event has no venue).
+- Each item is `{ id, type, x, y, w, h, rotation, label, color }` with numeric geometry and a maximum of 500 items.
+- Sending requires a venue on the event and a non-empty layout; after sending, create a new layout revision instead of editing the sent one.
 
 ## Data shape notes
 - `eventId` on every event-scoped record.
 - Stage cue: `{ eventId, title, performerName, performerEmail, startTime, durationMin, responsible, status, reminder30SentAt, reminder10SentAt }`
 - Layout JSON: `{ eventId, venueId, items:[{id,type,x,y,w,h,rotation,label,color}] }`
+- Booking (Chamika): `{ eventId, performerId, performerName, performerEmail, date, startTime: "HH:mm", durationMin, fee, notes, status: Pending|Confirmed|Cancelled, cueId, confirmedAt, cancelledAt, cancelReason }`
+  - Confirm → performer's day set to `booked`, a stage cue is created (`cueId` links it) and `cue.updated` + `booking.updated` are emitted.
+  - Cancel (from Confirmed) → performer's day freed, linked cue set to `Cancelled`.
+  - `booking.updated` payload: `{ eventId, entityId, organizerId, action: created|updated|confirmed|cancelled|deleted, data: booking, actor, timestamp }` → sent to `user:<organizerId>`, `role:platform_admin` and the authorized `event:<eventId>` room.
