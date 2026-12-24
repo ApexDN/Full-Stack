@@ -15,6 +15,7 @@ import financeRoutes from './financeRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import layoutRoutes from './layoutRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
+import ticketSummaryRoutes from './ticketSummaryRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -38,6 +39,7 @@ router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
 router.use(`/events/${ID}/ticket-tiers`, ticketTierRoutes); // Udara
+router.use(`/events/${ID}/ticket-summary`, ticketSummaryRoutes); // Udara
 router.use(`/events/${ID}`, financeRoutes); // Amasha
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)
 
@@ -47,4 +49,4 @@ router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks
 // router.use('/orders', orderRoutes);                  // Udara
 // router.use(`/events/${ID}/bookings`, bookingRoutes); // Amasha
 
-export default router;
+export default router;
