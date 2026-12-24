@@ -162,7 +162,14 @@ export default function LiveConsole() {
       transports: ['websocket']
     });
     setSocketStatus('Connecting…');
-    socket.on('connect', () => setSocketStatus('Live'));
+    socket.on('connect', () => {
+      setSocketStatus('Live');
+      socket.emit('room:join', { eventId: loadedEventId }, (result) => {
+        if (result && result.ok === false) {
+          setSocketStatus(`Offline — ${result.error || 'cannot join event room'}`);
+        }
+      });
+    });
     socket.on('disconnect', () => setSocketStatus('Offline'));
     socket.on('connect_error', () => setSocketStatus('Offline — login token needed'));
     socket.on('cue.updated', (payload) => {
@@ -182,6 +189,7 @@ export default function LiveConsole() {
       });
     });
     return () => {
+      socket.emit('room:leave', { eventId: loadedEventId });
       socket.disconnect();
       setSocketStatus('Offline');
     };
