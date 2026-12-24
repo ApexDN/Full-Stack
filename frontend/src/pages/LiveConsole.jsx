@@ -1,20 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import { API_URL, authHeaders } from '../auth.js';
+import EventPicker from '../components/EventPicker.jsx';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
-
-const styles = {
-  page: { fontFamily: 'system-ui', maxWidth: 960, margin: '0 auto', padding: 24 },
-  header: { marginBottom: 16 },
-  form: { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 },
-  input: { flex: '1 1 260px', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8 },
-  button: { padding: '10px 16px', border: 0, borderRadius: 8, background: '#0f766e', color: '#fff', cursor: 'pointer' },
-  card: { border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, marginBottom: 12, background: '#fff' },
-  muted: { color: '#64748b' },
-  badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: '#ecfeff', border: '1px solid #a5f3fc', fontSize: 12 }
-};
 
 function formatDuration(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -61,10 +51,7 @@ export default function LiveConsole() {
     setLoading(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${API_URL}/events/${cleanId}/cues`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
+      const res = await fetch(`${API_URL}/events/${cleanId}/cues`, { headers: authHeaders() });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body.success === false) {
         throw new Error(body.message || 'Could not load stage cues');
@@ -84,13 +71,9 @@ export default function LiveConsole() {
     setSavingId(cue._id);
     setError('');
     try {
-      const token = localStorage.getItem('token');
       const res = await fetch(`${API_URL}/events/${id}/cues/${cue._id}/status`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status })
       });
       const body = await res.json().catch(() => ({}));
@@ -119,13 +102,9 @@ export default function LiveConsole() {
     setCreating(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
       const res = await fetch(`${API_URL}/events/${id}/cues`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           title: form.title.trim(),
           performerName: form.performerName.trim(),
@@ -162,7 +141,14 @@ export default function LiveConsole() {
       transports: ['websocket']
     });
     setSocketStatus('Connecting…');
-    socket.on('connect', () => setSocketStatus('Live'));
+    socket.on('connect', () => {
+      setSocketStatus('Live');
+      socket.emit('room:join', { eventId: loadedEventId }, (result) => {
+        if (result && result.ok === false) {
+          setSocketStatus(`Offline — ${result.error || 'cannot join event room'}`);
+        }
+      });
+    });
     socket.on('disconnect', () => setSocketStatus('Offline'));
     socket.on('connect_error', () => setSocketStatus('Offline — login token needed'));
     socket.on('cue.updated', (payload) => {
@@ -182,6 +168,7 @@ export default function LiveConsole() {
       });
     });
     return () => {
+      socket.emit('room:leave', { eventId: loadedEventId });
       socket.disconnect();
       setSocketStatus('Offline');
     };
@@ -193,52 +180,35 @@ export default function LiveConsole() {
   }, []);
 
   return (
-    <main style={styles.page}>
-      <header style={{ ...styles.header, display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start', background: '#0f172a', color: '#fff', borderRadius: 16, padding: 20 }}>
+    <main className="page">
+      <header className="hero" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ margin: '0 0 6px' }}>Live Stage Console</h1>
-          <p style={{ color: '#cbd5e1', margin: 0 }}>Run sheet for event day. Enter an event ID to load its stage cues.</p>
+          <h1>Live Stage Console</h1>
+          <p>Run sheet for event day. Pick your event to load its stage cues.</p>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1 }}>{now.toLocaleTimeString()}</div>
+          <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.1 }}>{now.toLocaleTimeString()}</div>
           <div style={{ color: '#cbd5e1' }}>{now.toLocaleDateString()}</div>
           <div style={{ color: '#cbd5e1' }}>Live updates: {socketStatus}</div>
         </div>
       </header>
 
-      <form
-        style={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          loadCues();
-        }}
-      >
-        <input
-          style={styles.input}
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          placeholder="Event ID"
-          aria-label="Event ID"
-        />
-        <button style={styles.button} type="submit" disabled={loading}>
-          {loading ? 'Loading…' : 'Load cues'}
-        </button>
-      </form>
+      <EventPicker value={eventId} onChange={setEventId} onSelect={(id) => loadCues(id)} submitLabel={loading ? 'Loading…' : 'Load cues'} />
 
-      <form onSubmit={createCue} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8, marginBottom: 20 }}>
-        <input style={styles.input} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
-        <input style={styles.input} value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
-        <input style={styles.input} type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
-        <input style={styles.input} type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
-        <input style={styles.input} type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
-        <input style={styles.input} value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
-        <button style={styles.button} type="submit" disabled={creating}>
+      <form onSubmit={createCue} className="form-grid">
+        <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
+        <input className="input" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
+        <input className="input" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
+        <input className="input" type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
+        <input className="input" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
+        <input className="input" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
+        <button className="btn" type="submit" disabled={creating}>
           {creating ? 'Adding…' : 'Add cue'}
         </button>
       </form>
 
-      {error ? <p>{error}</p> : null}
-      {!loading && !error && cues.length === 0 ? <p style={styles.muted}>No cues loaded yet.</p> : null}
+      {error ? <p className="error-box">{error}</p> : null}
+      {!loading && !error && cues.length === 0 ? <p className="muted">No cues loaded yet.</p> : null}
 
       {(() => {
         const nowMs = now.getTime();
@@ -259,22 +229,22 @@ export default function LiveConsole() {
           return (
           <article
             key={cue._id}
+            className="card"
             style={{
-              ...styles.card,
-              border: isNow ? '2px solid #0f766e' : '1px solid #e2e8f0',
-              background: isNow ? '#f0fdfa' : isDone ? '#f8fafc' : '#fff',
-              borderLeft: isNow ? '6px solid #0f766e' : '6px solid #e2e8f0',
+              border: isNow ? '2px solid #0f766e' : undefined,
+              background: isNow ? '#f0fdfa' : isDone ? '#f8fafc' : undefined,
+              borderLeft: isNow ? '6px solid #0f766e' : undefined,
               opacity: isDone ? 0.75 : 1,
               boxShadow: isNow ? '0 8px 24px rgba(15, 118, 110, 0.18)' : undefined
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <strong>{cue.title}</strong>
-              <span style={{ ...styles.badge, ...(isNow ? { background: '#0f766e', color: '#fff', borderColor: '#0f766e', fontWeight: 700 } : {}) }}>
+              <span className="badge" style={isNow ? { background: '#0f766e', color: '#fff', borderColor: '#0f766e', fontWeight: 700 } : undefined}>
                 {isNow ? `ON STAGE NOW · ${cue.status || 'Scheduled'}` : isNext ? `NEXT UP · ${cue.status || 'Scheduled'}` : cue.status || 'Scheduled'}
               </span>
             </div>
-            <p style={{ ...styles.muted, marginBottom: 4 }}>
+            <p className="muted" style={{ marginBottom: 4 }}>
               {cue.startTime ? new Date(cue.startTime).toLocaleString() : 'No start time'}
               {cue.durationMin ? ` · ${cue.durationMin} min` : ''}
             </p>
@@ -284,15 +254,15 @@ export default function LiveConsole() {
             </p>
             <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{countdownText(cue, now)}</p>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-              <span style={{ ...styles.badge, ...(cue.reminder30SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : {}) }}>
+              <span className="badge" style={cue.reminder30SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : undefined}>
                 30-min email: {cue.reminder30SentAt ? `Sent ${new Date(cue.reminder30SentAt).toLocaleString()}` : 'Not sent'}
               </span>
-              <span style={{ ...styles.badge, ...(cue.reminder10SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : {}) }}>
+              <span className="badge" style={cue.reminder10SentAt ? { background: '#dcfce7', borderColor: '#86efac' } : undefined}>
                 10-min email: {cue.reminder10SentAt ? `Sent ${new Date(cue.reminder10SentAt).toLocaleString()}` : 'Not sent'}
               </span>
             </div>
             {Array.isArray(cue.dispatchLog) && cue.dispatchLog.length > 0 ? (
-              <ul style={{ ...styles.muted, margin: '8px 0 0', paddingLeft: 18, fontSize: 13 }}>
+              <ul className="muted" style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 13 }}>
                 {cue.dispatchLog.map((entry, i) => (
                   <li key={i}>
                     {entry.type} · {entry.status} · {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : ''}
@@ -308,16 +278,9 @@ export default function LiveConsole() {
                   <button
                     key={status}
                     type="button"
+                    className={`btn-small${active ? ' active' : ''}`}
                     disabled={savingId === cue._id}
                     onClick={() => updateStatus(cue, status)}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 8,
-                      border: active ? '1px solid transparent' : '1px solid #cbd5e1',
-                      background: active ? '#0f766e' : '#fff',
-                      color: active ? '#fff' : '#0f172a',
-                      cursor: savingId === cue._id ? 'wait' : 'pointer'
-                    }}
                   >
                     {status}
                   </button>
