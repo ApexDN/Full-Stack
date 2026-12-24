@@ -30,7 +30,8 @@ export default function Navbar() {
 
   const path = location.pathname;
   const isConsoleRoute = path === '/console' || /^\/events\/[^/]+\/console\/?$/.test(path);
-  if (HIDDEN_EXACT.includes(path) || isConsoleRoute) return null;
+  const isEventSubroute = /^\/events\/[^/]+\/(console|tasks)\/?$/.test(path);
+  if (HIDDEN_EXACT.includes(path) || isConsoleRoute || isEventSubroute) return null;
 
   return (
     <header className="navbar">
