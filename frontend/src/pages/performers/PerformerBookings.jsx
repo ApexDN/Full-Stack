@@ -47,7 +47,11 @@ export default function PerformerBookings() {
   // Live updates: refresh when any booking for this event changes (e.g. from another browser)
   useEffect(() => {
     const socket = io(SOCKET_URL, { auth: { token: localStorage.getItem('token') || '' } });
-    socket.on('connect', () => setLive('Live'));
+    socket.on('connect', () => {
+      setLive('Live');
+      // Join the server-authorized event room (PR #13) so event-scoped updates arrive
+      if (activeId) socket.emit('room:join', { eventId: activeId });
+    });
     socket.on('connect_error', () => setLive('Offline — log in to get live updates'));
     socket.on('booking.updated', (payload) => {
       if (payload.eventId === activeId) load(activeId, filter);

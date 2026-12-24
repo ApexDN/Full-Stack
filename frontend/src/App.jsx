@@ -8,6 +8,7 @@ import PerformerCatalogue from './pages/performers/PerformerCatalogue.jsx';
 import PerformerAvailability from './pages/performers/PerformerAvailability.jsx';
 import PerformerSuggestions from './pages/performers/PerformerSuggestions.jsx';
 import PerformerBookings from './pages/performers/PerformerBookings.jsx';
+import Finance from './pages/Finance.jsx';
 
 function Home() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/events/:eventId/performer-suggestions" element={<PerformerSuggestions />} />
         <Route path="/bookings" element={<PerformerBookings />} />
         <Route path="/events/:eventId/bookings" element={<PerformerBookings />} />
+        <Route path="/finance" element={<Finance />} />
       </Routes>
     </BrowserRouter>
   );

@@ -58,9 +58,35 @@ const socket = io(API_URL, {
 **Room access rules:**
 
 - `user:<userId>` and `role:<role>` are assigned by the server after authentication.
-- Event-room membership must be authorized against the user's permissions for that event.
-- Clients must not be allowed to join arbitrary event rooms by supplying an event ID.
-- Event-room joining will be implemented once the Event module and its authorization rules are available.
+- Event-room membership is authorized by the server before joining `event:<eventId>`.
+- Clients must not be allowed to join arbitrary rooms or arbitrary event IDs; only `{ eventId }` is accepted, never a raw room name, user ID, or role.
+
+### Joining and leaving event rooms
+
+After connecting, a client requests membership in an event room using the event ID. The server validates the ObjectId, loads the Event from MongoDB, and applies the same access filter used by `GET /api/events/:id`:
+
+| Role            | Allowed event rooms                                                                 |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `platform_admin` | Any existing event                                                                  |
+| `organizer`      | Events where `organizerId` is the authenticated user                                  |
+| `hotel_admin`    | Published events for the user's `hotelId` with `moderationStatus` not rejected/suspended |
+| `attendee`       | None                                                                                 |
+
+```javascript
+// Optional acknowledgement callback receives { ok, eventId } or { ok: false, error }.
+socket.emit('room:join', { eventId }, (result) => {
+  if (!result.ok) console.warn(result.error);
+});
+
+socket.emit('room:leave', { eventId }, (result) => {
+  // Removes only this socket's event room; user/role rooms remain.
+});
+```
+
+- Invalid, nonexistent, or inaccessible event IDs are rejected with `{ ok: false, error }`.
+- `room:leave` only removes rooms that the socket joined through `room:join`.
+- Event-scoped payloads (such as `cue.updated`) are emitted only to authorized `event:<eventId>` room members.
+- `notification.new` is emitted only to a known `user:<userId>` or an intended `role:<role>` room; untargeted notifications are not broadcast.
 
 ### Event naming and payload convention
 
@@ -147,7 +173,25 @@ socket.on("cue.updated", (payload) => {
 - The exact `data` fields are illustrative here and must be finalized by the corresponding module owners to reflect their actual model and API response.
 - Payloads must not expose sensitive information such as passwords, JWTs, credentials, or private data for users who are not authorized to receive it.
 
-Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`). Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to rooms — no direct dependency between modules.
+Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`), Yenara's Event module emits `event.updated`, and Dewmith's Layout module emits `layout.sent` on successful send. Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to authorized rooms — no direct dependency between modules. Event-scoped payloads go to `event:<eventId>` (members authorized via `room:join`); `event.updated` also reaches the event owner and `role:platform_admin`; `layout.sent` also reaches `hotel_admin` users assigned to the target `venueId`; `notification.new` goes only to a known `user:<userId>` or intended `role:<role>` room.
+
+## Layout API (Dewmith)
+
+All layout routes are scoped under `/api/events/:eventId/layout` and verify the authenticated user's access to the Event using the same rules as `GET /api/events/:id` before touching layout records.
+
+| Method | Path                                | Roles                                             | Description                                  |
+| ------ | ----------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| `GET`  | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`, `hotel_admin`      | List layouts for the event.                  |
+| `GET`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`, `hotel_admin`      | Get one layout.                              |
+| `POST` | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`                     | Create a draft layout.                       |
+| `PUT`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`                     | Update a draft layout (sent layouts: `409`). |
+| `DELETE` | `/api/events/:eventId/layout/:id` | `organizer`, `platform_admin`                     | Delete a draft layout (sent layouts: `409`). |
+| `POST` | `/api/events/:eventId/layout/send`  | `organizer`, `platform_admin`                     | Mark the layout sent and emit `layout.sent`. |
+
+- Layout body accepts only `venueId`, `name`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
+- `venueId` must match the event's venue (or reference an existing hotel when the event has no venue).
+- Each item is `{ id, type, x, y, w, h, rotation, label, color }` with numeric geometry and a maximum of 500 items.
+- Sending requires a venue on the event and a non-empty layout; after sending, create a new layout revision instead of editing the sent one.
 
 ## Data shape notes
 - `eventId` on every event-scoped record.
@@ -156,4 +200,4 @@ Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.update
 - Booking (Chamika): `{ eventId, performerId, performerName, performerEmail, date, startTime: "HH:mm", durationMin, fee, notes, status: Pending|Confirmed|Cancelled, cueId, confirmedAt, cancelledAt, cancelReason }`
   - Confirm → performer's day set to `booked`, a stage cue is created (`cueId` links it) and `cue.updated` + `booking.updated` are emitted.
   - Cancel (from Confirmed) → performer's day freed, linked cue set to `Cancelled`.
-  - `booking.updated` payload: `{ eventId, entityId, organizerId, action: created|updated|confirmed|cancelled|deleted, data: booking, actor, timestamp }` → sent to `user:<organizerId>` and `role:platform_admin`.
+  - `booking.updated` payload: `{ eventId, entityId, organizerId, action: created|updated|confirmed|cancelled|deleted, data: booking, actor, timestamp }` → sent to `user:<organizerId>`, `role:platform_admin` and the authorized `event:<eventId>` room.
