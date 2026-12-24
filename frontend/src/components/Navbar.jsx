@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getUser } from '../auth.js';
 
 // Full-screen Stitch pages manage their own header/sidebar — hide the app navbar there.
-const HIDDEN_EXACT = ['/login', '/register', '/console'];
+const HIDDEN_EXACT = ['/login', '/register', '/console', '/tasks'];
+
 
 export default function Navbar() {
   const navigate = useNavigate();
