@@ -12,6 +12,7 @@ import suggestionRoutes from './suggestionRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import supplierRoutes from './supplierRoutes.js';
 import financeRoutes from './financeRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
 import layoutRoutes from './layoutRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
 
@@ -21,6 +22,7 @@ const ID = ':eventId([0-9a-fA-F]{24})';
 
 const router = Router();
 router.use('/auth', authRoutes);
+router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
 router.use('/hotel', hotelDashboardRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
@@ -29,8 +31,8 @@ router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
 router.use('/performers', performerRoutes);                              // Chamika
 
-router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
 // Specific sub-resources must be mounted before generic /events/:eventId routers.
+router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
 router.use(`/events/${ID}/layout`, layoutRoutes);   // Dewmith
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
