@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getUser } from '../auth.js';
+
+// Full-screen Stitch auth pages manage their own header — hide the app navbar there.
+const HIDDEN_ON = ['/login', '/register'];
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState(getUser);
 
   useEffect(() => {
@@ -23,6 +27,8 @@ export default function Navbar() {
     window.dispatchEvent(new Event('auth-changed'));
     navigate('/login');
   }
+
+  if (HIDDEN_ON.includes(location.pathname)) return null;
 
   return (
     <header className="navbar">

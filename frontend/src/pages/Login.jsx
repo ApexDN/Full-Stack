@@ -74,14 +74,14 @@ export default function Login() {
             </Link>
           </header>
           <div className="stitch-login-main">
-            <section className="stitch-auth-card" style={{ maxWidth: 520 }}>
-              <div className="stitch-form-panel">
+            <section className="stitch-auth-card" style={{ maxWidth: 520, width: '100%' }}>
+              <div className="stitch-form-panel" style={{ width: '100%' }}>
                 <div>
                   <h1>Logged in</h1>
                   <p className="sub">{user.email} · {user.role}</p>
                 </div>
                 <div>
-                  <button className="stitch-btn-primary" type="button" onClick={() => navigate('/console')}>Open Live Stage Console</button>
+                  <button className="stitch-btn-primary" style={{ whiteSpace: 'nowrap' }} type="button" onClick={() => navigate('/console')}>Open Live Stage Console</button>
                   <div style={{ height: 10 }} />
                   <button className="stitch-demo-btn" style={{ width: '100%', padding: '10px 12px' }} type="button" onClick={logout}>Logout</button>
                 </div>
