@@ -267,3 +267,25 @@ a { color: var(--accent); }
   .page { padding: 18px 14px 44px; }
   .hero { padding: 24px 20px; }
 }
+
+/* ===== Stitch register (register_page_role_selection) ===== */
+.stitch-auth-card.wide { max-width: 1152px; }
+@media (min-width: 1024px) {
+  .stitch-auth-card.wide { grid-template-columns: 5fr 7fr; }
+  .stitch-auth-card.wide .stitch-visual { min-height: 600px; }
+}
+.stitch-checklist { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--outline, #4a4455); margin-top: 20px; }
+.stitch-checklist div { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--on-surface, #e8dfEE); }
+.stitch-checklist .material-symbols-outlined { color: var(--secondary, #c5fe32); font-size: 18px; }
+.stitch-roles { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 640px) { .stitch-roles { grid-template-columns: repeat(3, 1fr); } }
+.stitch-role-btn { padding: 16px; border-radius: 8px; border: 1px solid var(--outline, #4a4455); background: var(--panel-low, #221e28); color: var(--on-surface, #e8dfEE); text-align: left; display: flex; flex-direction: column; gap: 6px; cursor: pointer; font: inherit; }
+.stitch-role-btn:hover { border-color: var(--primary, #d3bbff); }
+.stitch-role-btn.selected { border: 2px solid var(--primary, #d3bbff); background: #2c2833; }
+.stitch-role-btn .material-symbols-outlined { font-size: 22px; color: var(--on-variant, #ccc3d8); }
+.stitch-role-btn.selected .material-symbols-outlined { color: var(--primary, #d3bbff); }
+.stitch-role-title { font-size: 16px; font-weight: 600; }
+.stitch-role-desc { font-size: 13px; color: var(--on-variant, #ccc3d8); line-height: 1.45; }
+.stitch-form-2col { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 640px) { .stitch-form-2col { grid-template-columns: 1fr 1fr; } }
+.stitch-role-note { background: rgba(125,57,235,.14); border: 1px solid rgba(211,187,255,.35); color: var(--on-variant, #ccc3d8); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
