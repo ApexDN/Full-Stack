@@ -75,6 +75,15 @@ eventBus.on('event.updated', (payload) => {
   }
 });
 
+  // Chamika — performer booking updates go to the event's organizer and admins.
+  eventBus.on('booking.updated', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    if (normalized.organizerId) {
+      emitPayload(io, `user:${normalized.organizerId}`, 'booking.updated', normalized);
+    }
+    emitPayload(io, 'role:platform_admin', 'booking.updated', normalized);
+  });
+
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
 

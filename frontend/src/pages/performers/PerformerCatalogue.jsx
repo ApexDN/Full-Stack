@@ -105,6 +105,7 @@ export default function PerformerCatalogue() {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to="/performers/suggestions" style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Smart suggestions</Link>
+          <Link to="/bookings" style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Bookings</Link>
           <button style={styles.button} onClick={startCreate}>+ Add performer</button>
         </div>
       </header>

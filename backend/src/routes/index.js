@@ -9,6 +9,7 @@ import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
 import performerRoutes from './performerRoutes.js';
 import suggestionRoutes from './suggestionRoutes.js';
+import bookingRoutes from './bookingRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import supplierRoutes from './supplierRoutes.js';
 import financeRoutes from './financeRoutes.js';
@@ -30,6 +31,7 @@ router.use('/events/calendar', calendarRoutes);
 router.use('/performers', performerRoutes);                              // Chamika
 
 router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
+router.use(`/events/${ID}/bookings`, bookingRoutes);                  // Chamika
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
@@ -42,6 +44,5 @@ router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks
 // router.use('/hotels', hotelRoutes);                  // Sandeka
 // router.use(`/events/${ID}/layout`, layoutRoutes);    // Dewmith
 // router.use('/orders', orderRoutes);                  // Udara
-// router.use(`/events/${ID}/bookings`, bookingRoutes); // Amasha
 
 export default router;
