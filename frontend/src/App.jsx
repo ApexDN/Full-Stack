@@ -12,6 +12,7 @@ import PerformerBookings from './pages/performers/PerformerBookings.jsx';
 import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
 import { getUser } from './auth.js';
+import EventWizard from './pages/events/EventWizard.jsx';
 
 function Home() {
   const user = getUser();
@@ -70,7 +71,11 @@ export default function App() {
         <Route path="/events/:eventId/bookings" element={<PerformerBookings />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/events/new" element={<EventWizard />} />
+<Route path="/events/:eventId/edit" element={<EventWizard />} />
+
       </Routes>
+
     </BrowserRouter>
   );
 }
