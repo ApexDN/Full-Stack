@@ -4,6 +4,7 @@ import { Hotel } from '../models/Hotel.js';
 import { Menu } from '../models/Menu.js';
 import { ok, fail } from '../utils/response.js';
 import { eventBus } from '../services/eventBus.js';
+import { eventAccessFilter } from '../services/eventAccess.js';
 
 // Fields organizers are allowed to edit
 const editableFields = [
@@ -144,33 +145,8 @@ async function validateVenue(event) {
   }
 }
 
-// Restrict access according to user role
-function scopedFilter(user) {
-
-  if (user.role === 'platform_admin') {
-    return {};
-  }
-
-  if (user.role === 'organizer') {
-    return {
-      organizerId: user._id
-    };
-  }
-
-  if (user.role === 'hotel_admin' && user.hotelId) {
-    return {
-      venueId: user.hotelId,
-      status: 'published',
-      moderationStatus: {
-        $nin: ['rejected', 'suspended']
-      }
-    };
-  }
-
-  return {
-    _id: { $in: [] }
-  };
-}
+// Restrict access according to user role (shared with Socket.IO room auth)
+const scopedFilter = (user) => eventAccessFilter(user);
 
 // Find an event that the user is authorized to access
 async function accessibleEvent(req) {

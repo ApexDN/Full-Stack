@@ -1,11 +1,9 @@
 ﻿import { Server } from 'socket.io';
 import { socketAuth } from '../middleware/socketAuth.js';
 import { eventBus } from '../services/eventBus.js';
-
-function emitPayload(io, room, eventName, payload) {
-  if (!room) return;
-  io.to(room).emit(eventName, payload);
-}
+import { isValidEventId } from '../services/eventAccess.js';
+import { ROLES } from '../models/User.js';
+import { registerEventRooms } from './eventRooms.js';
 
 function normalizeDomainPayload(payload) {
   const source = payload && typeof payload === 'object' ? payload : {};
@@ -14,6 +12,18 @@ function normalizeDomainPayload(payload) {
     action: source.action || 'updated',
     timestamp: source.timestamp || new Date().toISOString(),
   };
+}
+
+// Chain rooms on one broadcast so sockets in multiple target rooms get one copy.
+function emitToRooms(io, rooms, eventName, payload) {
+  const targets = [...new Set(rooms.filter(Boolean))];
+  if (targets.length === 0) return;
+
+  let broadcast = io;
+  for (const room of targets) {
+    broadcast = broadcast.to(room);
+  }
+  broadcast.emit(eventName, payload);
 }
 
 export function initializeSocket(httpServer) {
@@ -33,6 +43,7 @@ export function initializeSocket(httpServer) {
     // Automatically join the authenticated user's rooms.
     await socket.join(`user:${user.id}`);
     await socket.join(`role:${user.role}`);
+    registerEventRooms(socket);
 
     console.log(
       `Socket connected: ${socket.id} | User: ${user.id} | Role: ${user.role}`,
@@ -43,47 +54,40 @@ export function initializeSocket(httpServer) {
     });
   });
 
-  // Forward domain events emitted by backend modules to Socket.IO rooms.
-  // event:<eventId> room joining is postponed until Event model/authorization exists,
-  // so forwarding uses safe server-known role/user rooms for now.
+  // Forward domain events emitted by backend modules to authorized rooms.
   eventBus.on('cue.updated', (payload) => {
     const normalized = normalizeDomainPayload(payload);
-    emitPayload(io, 'role:organizer', 'cue.updated', normalized);
-    emitPayload(io, 'role:platform_admin', 'cue.updated', normalized);
+    // Cue details are event-scoped: only server-authorized event room members.
+    const rooms = isValidEventId(normalized.eventId)
+      ? [`event:${normalized.eventId}`]
+      : [];
+    emitToRooms(io, rooms, 'cue.updated', normalized);
   });
-  
+
   // Yenara — Event real-time updates
-eventBus.on('event.updated', (payload) => {
+  eventBus.on('event.updated', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    const rooms = ['role:platform_admin'];
 
-  const normalized = normalizeDomainPayload(payload);
+    if (isValidEventId(normalized.organizerId)) {
+      rooms.push(`user:${normalized.organizerId}`);
+    }
+    if (isValidEventId(normalized.eventId)) {
+      rooms.push(`event:${normalized.eventId}`);
+    }
 
-  if (normalized.organizerId) {
-
-    io.to(`user:${normalized.organizerId}`)
-      .to('role:platform_admin')
-      .emit('event.updated', normalized);
-
-  } else {
-
-    emitPayload(
-      io,
-      'role:platform_admin',
-      'event.updated',
-      normalized
-    );
-
-  }
-});
+    emitToRooms(io, rooms, 'event.updated', normalized);
+  });
 
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
 
-    if (normalized.userId) {
-      emitPayload(io, `user:${normalized.userId}`, 'notification.new', normalized);
+    if (isValidEventId(normalized.userId)) {
+      emitToRooms(io, [`user:${normalized.userId}`], 'notification.new', normalized);
       return;
     }
-    if (normalized.role) {
-      emitPayload(io, `role:${normalized.role}`, 'notification.new', normalized);
+    if (ROLES.includes(normalized.role)) {
+      emitToRooms(io, [`role:${normalized.role}`], 'notification.new', normalized);
     }
   });
 
