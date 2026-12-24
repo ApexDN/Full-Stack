@@ -4,7 +4,6 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../app.js';
 
-
 import { User } from '../models/User.js';
 import { Hotel } from '../models/Hotel.js';
 import { Menu } from '../models/Menu.js';
@@ -14,12 +13,12 @@ import {
   connectTestDB,
   closeTestDB
 } from './setup.js';
+
 const describeDb =
   process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
 
 describeDb('Hotel and Menu CRUD API', () => {
-
-jest.setTimeout(120000);
+  jest.setTimeout(120000);
 
   let organizer;
   let hotelAdmin;
@@ -54,9 +53,6 @@ jest.setTimeout(120000);
       role: 'hotel_admin'
     });
 
-    organizerToken = signToken(organizer);
-    hotelAdminToken = signToken(hotelAdmin);
-
     hotel = await Hotel.create({
       name: 'Test Hotel',
       location: 'Colombo',
@@ -65,6 +61,15 @@ jest.setTimeout(120000);
       createdBy: organizer._id,
       ownerId: null
     });
+
+    // Assign the hotel to the Hotel Admin
+    await User.updateOne(
+      { _id: hotelAdmin._id },
+      { $set: { hotelId: hotel._id } }
+    );
+
+    organizerToken = signToken(organizer);
+    hotelAdminToken = signToken(hotelAdmin);
   });
 
   describe('Hotel CRUD', () => {
@@ -131,17 +136,11 @@ jest.setTimeout(120000);
         type: 'Lunch'
       });
 
-      await User.updateOne(
-        { _id: hotelAdmin._id },
-        { $set: { hotelId: hotel._id } }
-      );
-
       const response = await request(app)
         .delete(`/api/hotels/${hotel._id}`)
         .set('Authorization', `Bearer ${organizerToken}`);
 
       expect(response.status).toBe(200);
-
       expect(await Hotel.findById(hotel._id)).toBeNull();
       expect(await Menu.countDocuments({ hotelId: hotel._id })).toBe(0);
 
@@ -151,13 +150,6 @@ jest.setTimeout(120000);
   });
 
   describe('Menu CRUD', () => {
-    beforeEach(async () => {
-      await User.updateOne(
-        { _id: hotelAdmin._id },
-        { $set: { hotelId: hotel._id } }
-      );
-    });
-
     it('should create a menu for the assigned hotel admin', async () => {
       const response = await request(app)
         .post(`/api/hotels/${hotel._id}/menus`)
@@ -196,6 +188,39 @@ jest.setTimeout(120000);
       const response = await request(app)
         .get(`/api/hotels/${anotherHotel._id}/menus`)
         .set('Authorization', `Bearer ${hotelAdminToken}`);
+
+      expect(response.status).toBe(403);
+    });
+  });
+
+  describe('Hotel Dashboard API', () => {
+    it('should retrieve dashboard for the assigned hotel admin', async () => {
+      await Menu.create({
+        hotelId: hotel._id,
+        name: 'Lunch Menu',
+        description: 'Rice and curry',
+        options: ['Rice', 'Chicken'],
+        pricePerPerson: 1500,
+        type: 'Lunch'
+      });
+
+      const response = await request(app)
+        .get('/api/hotel/dashboard')
+        .set('Authorization', `Bearer ${hotelAdminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+
+      expect(response.body.data.hotel.name).toBe('Test Hotel');
+      expect(response.body.data.hallSummary.totalHalls).toBe(0);
+      expect(response.body.data.menuSummary.totalMenus).toBe(1);
+      expect(response.body.data.menuSummary.averagePricePerPerson).toBe(1500);
+    });
+
+    it('should reject organizer access to hotel dashboard', async () => {
+      const response = await request(app)
+        .get('/api/hotel/dashboard')
+        .set('Authorization', `Bearer ${organizerToken}`);
 
       expect(response.status).toBe(403);
     });

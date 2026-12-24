@@ -4,6 +4,7 @@ import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
 import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
+import hotelDashboardRoutes from './hotelDashboardRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
@@ -17,6 +18,7 @@ const ID = ':eventId([0-9a-fA-F]{24})';
 const router = Router();
 router.use('/auth', authRoutes);
 router.use('/hotels', hotelRoutes);
+router.use('/hotel', hotelDashboardRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
 router.use('/events', eventRoutes);
