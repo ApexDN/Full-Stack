@@ -1,5 +1,6 @@
 // Chamika — small helper for calling the Performer API
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
 
 async function request(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('token');
@@ -32,6 +33,14 @@ export const performerApi = {
   remove: (id) => request(`/performers/${id}`, { method: 'DELETE' }),
   setAvailability: (id, dates, status) =>
     request(`/performers/${id}/availability`, { method: 'PUT', body: { dates, status } }),
+  bookings: (eventId, status = '') =>
+    request(`/events/${eventId}/bookings${status ? `?status=${status}` : ''}`),
+  createBooking: (eventId, data) => request(`/events/${eventId}/bookings`, { method: 'POST', body: data }),
+  updateBooking: (eventId, id, data) => request(`/events/${eventId}/bookings/${id}`, { method: 'PUT', body: data }),
+  confirmBooking: (eventId, id) => request(`/events/${eventId}/bookings/${id}/confirm`, { method: 'PATCH' }),
+  cancelBooking: (eventId, id, reason = '') =>
+    request(`/events/${eventId}/bookings/${id}/cancel`, { method: 'PATCH', body: { reason } }),
+  deleteBooking: (eventId, id) => request(`/events/${eventId}/bookings/${id}`, { method: 'DELETE' }),
   suggestions: (eventId, params = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null));
     return request(`/events/${eventId}/performer-suggestions${qs.toString() ? `?${qs}` : ''}`);

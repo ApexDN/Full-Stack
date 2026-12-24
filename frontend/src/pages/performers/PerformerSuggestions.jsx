@@ -10,6 +10,34 @@ export default function PerformerSuggestions() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [bookingFor, setBookingFor] = useState(null); // performer id with the booking form open
+  const [bookForm, setBookForm] = useState({ startTime: '', durationMin: 30, fee: '', notes: '' });
+  const [booked, setBooked] = useState('');
+
+  function openBooking(performer) {
+    setBooked('');
+    setBookingFor(performer._id);
+    setBookForm({ startTime: result?.criteria?.time || '', durationMin: 30, fee: performer.feeMin ?? '', notes: '' });
+  }
+
+  async function submitBooking(e, performer) {
+    e.preventDefault();
+    setError('');
+    try {
+      await performerApi.createBooking(result.eventId, {
+        performerId: performer._id,
+        date: criteria.date || undefined,
+        startTime: bookForm.startTime,
+        durationMin: Number(bookForm.durationMin),
+        fee: bookForm.fee === '' ? undefined : Number(bookForm.fee),
+        notes: bookForm.notes
+      });
+      setBookingFor(null);
+      setBooked(performer.name);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function search(e) {
     e.preventDefault();
@@ -68,6 +96,11 @@ export default function PerformerSuggestions() {
       </form>
 
       {error && <p style={styles.error}>{error}</p>}
+      {booked && result && (
+        <p style={{ ...styles.error, color: '#166534', background: '#f0fdf4' }}>
+          {booked} booked as Pending. <Link to={`/events/${result.eventId}/bookings`}>Go to bookings to confirm →</Link>
+        </p>
+      )}
 
       {result && (
         <>
@@ -96,6 +129,26 @@ export default function PerformerSuggestions() {
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
                   {reasons.map((r) => <li key={r}>{r}</li>)}
                 </ul>
+                {bookingFor === performer._id ? (
+                  <form onSubmit={(e) => submitBooking(e, performer)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+                    <label style={{ display: 'grid', gap: 2, fontSize: 12 }}>Start time
+                      <input style={styles.input} type="time" required value={bookForm.startTime} onChange={(e) => setBookForm({ ...bookForm, startTime: e.target.value })} />
+                    </label>
+                    <label style={{ display: 'grid', gap: 2, fontSize: 12 }}>Minutes
+                      <input style={{ ...styles.input, width: 90 }} type="number" min="1" value={bookForm.durationMin} onChange={(e) => setBookForm({ ...bookForm, durationMin: e.target.value })} />
+                    </label>
+                    <label style={{ display: 'grid', gap: 2, fontSize: 12 }}>Fee (LKR)
+                      <input style={{ ...styles.input, width: 120 }} type="number" min="0" value={bookForm.fee} onChange={(e) => setBookForm({ ...bookForm, fee: e.target.value })} />
+                    </label>
+                    <label style={{ display: 'grid', gap: 2, fontSize: 12, flex: '1 1 160px' }}>Notes
+                      <input style={styles.input} value={bookForm.notes} onChange={(e) => setBookForm({ ...bookForm, notes: e.target.value })} />
+                    </label>
+                    <button style={styles.button} type="submit">Book</button>
+                    <button style={styles.secondary} type="button" onClick={() => setBookingFor(null)}>Cancel</button>
+                  </form>
+                ) : (
+                  <div><button style={styles.button} onClick={() => openBooking(performer)}>Book this performer</button></div>
+                )}
               </article>
             ))}
           </section>
