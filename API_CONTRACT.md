@@ -173,7 +173,25 @@ socket.on("cue.updated", (payload) => {
 - The exact `data` fields are illustrative here and must be finalized by the corresponding module owners to reflect their actual model and API response.
 - Payloads must not expose sensitive information such as passwords, JWTs, credentials, or private data for users who are not authorized to receive it.
 
-Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`), and Yenara's Event module emits `event.updated`. Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to authorized rooms — no direct dependency between modules. Event-scoped payloads go to `event:<eventId>` (members authorized via `room:join`); `event.updated` also reaches the event owner and `role:platform_admin`; `notification.new` goes only to a known `user:<userId>` or intended `role:<role>` room.
+Dulan's cue modules emit through `backend/src/services/eventBus.js` (`cue.updated`, `notification.new`), Yenara's Event module emits `event.updated`, and Dewmith's Layout module emits `layout.sent` on successful send. Dewmith's Socket.IO layer subscribes to this bus and forwards payloads to authorized rooms — no direct dependency between modules. Event-scoped payloads go to `event:<eventId>` (members authorized via `room:join`); `event.updated` also reaches the event owner and `role:platform_admin`; `layout.sent` also reaches `hotel_admin` users assigned to the target `venueId`; `notification.new` goes only to a known `user:<userId>` or intended `role:<role>` room.
+
+## Layout API (Dewmith)
+
+All layout routes are scoped under `/api/events/:eventId/layout` and verify the authenticated user's access to the Event using the same rules as `GET /api/events/:id` before touching layout records.
+
+| Method | Path                                | Roles                                             | Description                                  |
+| ------ | ----------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| `GET`  | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`, `hotel_admin`      | List layouts for the event.                  |
+| `GET`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`, `hotel_admin`      | Get one layout.                              |
+| `POST` | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`                     | Create a draft layout.                       |
+| `PUT`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`                     | Update a draft layout (sent layouts: `409`). |
+| `DELETE` | `/api/events/:eventId/layout/:id` | `organizer`, `platform_admin`                     | Delete a draft layout (sent layouts: `409`). |
+| `POST` | `/api/events/:eventId/layout/send`  | `organizer`, `platform_admin`                     | Mark the layout sent and emit `layout.sent`. |
+
+- Layout body accepts only `venueId`, `name`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
+- `venueId` must match the event's venue (or reference an existing hotel when the event has no venue).
+- Each item is `{ id, type, x, y, w, h, rotation, label, color }` with numeric geometry and a maximum of 500 items.
+- Sending requires a venue on the event and a non-empty layout; after sending, create a new layout revision instead of editing the sent one.
 
 ## Data shape notes
 - `eventId` on every event-scoped record.
