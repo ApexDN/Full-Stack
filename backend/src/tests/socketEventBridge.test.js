@@ -7,10 +7,16 @@ import { config } from '../config/env.js';
 const mockUserState = {
   findById: jest.fn(),
 };
+const mockEventState = {
+  findOne: jest.fn(),
+};
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
   ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+}));
+jest.unstable_mockModule('../models/Event.js', () => ({
+  Event: mockEventState,
 }));
 
 const { initializeSocket } = await import('../sockets/index.js');
@@ -20,6 +26,9 @@ const SOCKET_TIMEOUT_MS = 3000;
 
 const ORGANIZER_ID = '665a1f2b8c9d4e0012345678';
 const ATTENDEE_ID = '665a1f2b8c9d4e0012345679';
+const OTHER_ORGANIZER_ID = '665a1f2b8c9d4e0012345675';
+const ADMIN_ID = '665a1f2b8c9d4e0012345677';
+const EVENT_ID = '665a1f2b8c9d4e0012345601';
 
 let httpServer;
 let io;
@@ -27,20 +36,35 @@ let serverPort;
 let clients = [];
 let originalLog;
 
-function userRecord({ id, role }) {
+function userRecord({ id, role, hotelId = null }) {
   return {
     _id: { toString: () => id },
     name: 'Test User',
     email: `${id}@example.test`,
     role,
     isActive: true,
-    hotelId: null,
+    hotelId,
   };
 }
 
 function mockUser(result) {
   mockUserState.findById.mockReturnValue({
     select: jest.fn().mockResolvedValue(result),
+  });
+}
+
+function mockEvent(events) {
+  const list = Array.isArray(events) ? events : [events];
+  mockEventState.findOne.mockImplementation(async (query) => {
+    const match = list.find((event) => {
+      if (query._id && String(event._id) !== String(query._id)) return false;
+      if (query.organizerId && String(event.organizerId) !== String(query.organizerId)) return false;
+      if (query.venueId && String(event.venueId) !== String(query.venueId)) return false;
+      if (query.status && event.status !== query.status) return false;
+      if (query.moderationStatus?.$nin?.includes(event.moderationStatus)) return false;
+      return true;
+    });
+    return match || null;
   });
 }
 
@@ -70,6 +94,16 @@ function connectClient(user) {
     client.once('connect_error', (error) => {
       clearTimeout(timer);
       reject(error);
+    });
+  });
+}
+
+function joinEvent(client, eventId) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out waiting for room:join ack')), SOCKET_TIMEOUT_MS);
+    client.emit('room:join', { eventId }, (result) => {
+      clearTimeout(timer);
+      resolve(result);
     });
   });
 }
@@ -138,82 +172,121 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
   afterEach(() => {
     closeAllClients();
     mockUserState.findById.mockReset();
+    mockEventState.findOne.mockReset();
   });
 
-  it('forwards cue.updated to organizer and platform_admin role rooms', async () => {
+  it('forwards cue.updated only to authorized event room members', async () => {
+    const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, status: 'published', moderationStatus: 'approved' };
+    mockEvent(event);
+
     const organizer = userRecord({ id: ORGANIZER_ID, role: 'organizer' });
-    const admin = userRecord({ id: '665a1f2b8c9d4e0012345677', role: 'platform_admin' });
+    const admin = userRecord({ id: ADMIN_ID, role: 'platform_admin' });
+    const other = userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' });
+    const attendee = userRecord({ id: ATTENDEE_ID, role: 'attendee' });
+
     const organizerClient = await connectClient(organizer);
     const adminClient = await connectClient(admin);
+    const otherClient = await connectClient(other);
+    const attendeeClient = await connectClient(attendee);
+
+    await expect(joinEvent(organizerClient, EVENT_ID)).resolves.toMatchObject({ ok: true, eventId: EVENT_ID });
+    await expect(joinEvent(adminClient, EVENT_ID)).resolves.toMatchObject({ ok: true, eventId: EVENT_ID });
+    await expect(joinEvent(otherClient, EVENT_ID)).resolves.toMatchObject({ ok: false });
 
     const organizerEvent = waitForEvent(organizerClient, 'cue.updated');
     const adminEvent = waitForEvent(adminClient, 'cue.updated');
+    const noOtherEvent = assertNoEvent(otherClient, 'cue.updated');
+    const noAttendeeEvent = assertNoEvent(attendeeClient, 'cue.updated');
 
-    const payload = { eventId: 'evt1', cue: { _id: 'cue1' }, action: 'status' };
+    const payload = { eventId: EVENT_ID, cue: { _id: 'cue1' }, action: 'status' };
     emitDomain('cue.updated', payload);
 
-    const [organizerPayload, adminPayload] = await Promise.all([organizerEvent, adminEvent]);
+    const [organizerPayload, adminPayload] = await Promise.all([organizerEvent, adminEvent, noOtherEvent, noAttendeeEvent]);
     expect(organizerPayload).toMatchObject(payload);
     expect(adminPayload).toMatchObject(payload);
     expect(organizerPayload.timestamp).toEqual(expect.any(String));
   }, TEST_TIMEOUT_MS);
 
   // Yenara — Verify private Event update delivery
-it('delivers event.updated only to authorized users', async () => {
+  it('delivers event.updated only to authorized users', async () => {
+    const owner = userRecord({
+      id: ORGANIZER_ID,
+      role: 'organizer'
+    });
 
-  const owner = userRecord({
-    id: ORGANIZER_ID,
-    role: 'organizer'
-  });
+    const other = userRecord({
+      id: OTHER_ORGANIZER_ID,
+      role: 'organizer'
+    });
 
-  const other = userRecord({
-    id: '665a1f2b8c9d4e0012345675',
-    role: 'organizer'
-  });
+    const admin = userRecord({
+      id: ADMIN_ID,
+      role: 'platform_admin'
+    });
 
-  const admin = userRecord({
-    id: '665a1f2b8c9d4e0012345677',
-    role: 'platform_admin'
-  });
+    const ownerClient = await connectClient(owner);
+    const otherClient = await connectClient(other);
+    const adminClient = await connectClient(admin);
 
-  const ownerClient = await connectClient(owner);
-  const otherClient = await connectClient(other);
-  const adminClient = await connectClient(admin);
+    const ownerEvent = waitForEvent(
+      ownerClient,
+      'event.updated'
+    );
 
-  const ownerEvent = waitForEvent(
-    ownerClient,
-    'event.updated'
-  );
+    const adminEvent = waitForEvent(
+      adminClient,
+      'event.updated'
+    );
 
-  const adminEvent = waitForEvent(
-    adminClient,
-    'event.updated'
-  );
+    const noOtherEvent = assertNoEvent(
+      otherClient,
+      'event.updated'
+    );
 
-  const noOtherEvent = assertNoEvent(
-    otherClient,
-    'event.updated'
-  );
+    const payload = {
+      eventId: 'event123',
+      organizerId: ORGANIZER_ID,
+      action: 'updated'
+    };
 
-  const payload = {
-    eventId: 'event123',
-    organizerId: ORGANIZER_ID,
-    action: 'updated'
-  };
+    eventBus.emit('event.updated', payload);
 
-  eventBus.emit('event.updated', payload);
+    const [ownerPayload, adminPayload] =
+      await Promise.all([
+        ownerEvent,
+        adminEvent,
+        noOtherEvent
+      ]);
 
-  const [ownerPayload, adminPayload] =
-    await Promise.all([
-      ownerEvent,
-      adminEvent,
-      noOtherEvent
-    ]);
+    expect(ownerPayload).toMatchObject(payload);
+    expect(adminPayload).toMatchObject(payload);
 
-  expect(ownerPayload).toMatchObject(payload);
-  expect(adminPayload).toMatchObject(payload);
+  }, TEST_TIMEOUT_MS);
 
-}, TEST_TIMEOUT_MS);
+  it('delivers event.updated once to a socket in both user and event rooms', async () => {
+    const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, status: 'published', moderationStatus: 'approved' };
+    mockEvent(event);
+
+    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+
+    await expect(joinEvent(ownerClient, EVENT_ID)).resolves.toMatchObject({ ok: true });
+    await expect(joinEvent(otherClient, EVENT_ID)).resolves.toMatchObject({ ok: false });
+
+    const received = [];
+    ownerClient.on('event.updated', (payload) => received.push(payload));
+    const noOtherEvent = assertNoEvent(otherClient, 'event.updated');
+
+    eventBus.emit('event.updated', {
+      eventId: EVENT_ID,
+      organizerId: ORGANIZER_ID,
+      action: 'updated',
+    });
+
+    await noOtherEvent;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(received).toHaveLength(1);
+  }, TEST_TIMEOUT_MS);
 
   it('sends notification.new only to the targeted user room', async () => {
     const attendee = userRecord({ id: ATTENDEE_ID, role: 'attendee' });
@@ -237,7 +310,7 @@ it('delivers event.updated only to authorized users', async () => {
     const organizerClient = await connectClient(organizer);
 
     await assertNoEvent(organizerClient, 'notification.new');
-    emitDomain('notification.new', { eventId: 'evt1', message: 'Untargeted' });
+    emitDomain('notification.new', { eventId: EVENT_ID, message: 'Untargeted' });
     await new Promise((resolve) => setTimeout(resolve, 200));
   }, TEST_TIMEOUT_MS);
 });
