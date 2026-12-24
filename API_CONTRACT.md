@@ -22,9 +22,9 @@ Base URL: `/api`  ·  Auth: `Authorization: Bearer <JWT>`
 | Yenara (Event) | `CRUD /api/events`, `PATCH /api/events/:id/publish`, `GET /api/events/calendar?from=&to=` |
 | Sandeka (Hotel/Menu) | `CRUD /api/hotels`, `CRUD /api/hotels/:id/menus`, `GET /api/hotel/dashboard`, `GET /api/events/:id/report` |
 | Dewmith (Layout/Expense) | `CRUD /api/events/:id/layout`, `POST /api/events/:id/layout/send`, `CRUD /api/events/:id/expenses`, `GET /api/events/:id/budget-summary` |
-| Chamika (Performer) | `CRUD /api/performers`, `PUT /api/performers/:id/availability`, `GET /api/events/:id/performer-suggestions?date=&time=&budget=&type=` |
+| Chamika (Performer/Booking) | `CRUD /api/performers`, `PUT /api/performers/:id/availability`, `GET /api/events/:id/performer-suggestions?date=&time=&budget=&type=&guests=`, `CRUD /api/events/:eventId/bookings`, `PATCH /api/events/:eventId/bookings/:id/confirm`, `PATCH /api/events/:eventId/bookings/:id/cancel` |
 | Udara (Orders/Tickets) | `CRUD /api/events/:eventId/ticket-tiers`, `POST /api/orders/checkout`, `GET /api/my-tickets`, `POST /api/checkin/verify`, `GET /api/events/:eventId/ticket-summary` (`{ sold, remaining, revenue, checkIns }`) |
-| Amasha (Booking/Notify) | `CRUD /api/events/:id/bookings`, `PATCH /api/bookings/:id/confirm`, `PATCH /api/bookings/:id/cancel`, `GET /api/notifications` |
+| Amasha (Notify) | `GET /api/notifications` |
 | Dulan (Cue/Task/Req/Note) | `CRUD /api/events/:eventId/cues`, `POST /api/events/:eventId/cues/:id/status`, `GET /api/events/:eventId/cues/logs`, `CRUD /api/events/:eventId/requirements`, `CRUD /api/events/:eventId/tasks`, `GET /api/events/:eventId/templates`, `POST /api/events/:eventId/templates/:id/apply`, `GET/PUT /api/events/:eventId/notepad` |
 
 ## Socket.IO Events (Dewmith — Server Foundation)
@@ -197,3 +197,7 @@ All layout routes are scoped under `/api/events/:eventId/layout` and verify the 
 - `eventId` on every event-scoped record.
 - Stage cue: `{ eventId, title, performerName, performerEmail, startTime, durationMin, responsible, status, reminder30SentAt, reminder10SentAt }`
 - Layout JSON: `{ eventId, venueId, items:[{id,type,x,y,w,h,rotation,label,color}] }`
+- Booking (Chamika): `{ eventId, performerId, performerName, performerEmail, date, startTime: "HH:mm", durationMin, fee, notes, status: Pending|Confirmed|Cancelled, cueId, confirmedAt, cancelledAt, cancelReason }`
+  - Confirm → performer's day set to `booked`, a stage cue is created (`cueId` links it) and `cue.updated` + `booking.updated` are emitted.
+  - Cancel (from Confirmed) → performer's day freed, linked cue set to `Cancelled`.
+  - `booking.updated` payload: `{ eventId, entityId, organizerId, action: created|updated|confirmed|cancelled|deleted, data: booking, actor, timestamp }` → sent to `user:<organizerId>`, `role:platform_admin` and the authorized `event:<eventId>` room.
