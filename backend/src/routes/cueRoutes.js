@@ -12,5 +12,6 @@ router.post('/', cueController.create);
 router.put('/:id', cueController.update);
 router.delete('/:id', cueController.remove);
 router.post('/:id/status', cueController.setStatus);
+router.post('/:id/send-reminder', cueController.sendReminderNow);
 
 export default router;
