@@ -69,4 +69,5 @@ export const config = {
   mailFrom: optional('MAIL_FROM', 'EventFlow EMS <no-reply@eventflow.test>'),
   mailMock: optional('MAIL_MOCK', 'true'),
   clockOffsetMin: parseInteger('CLOCK_OFFSET_MIN', process.env.CLOCK_OFFSET_MIN, 0),
+  qrSecret: optional('QR_SECRET', jwtSecret),
 };
