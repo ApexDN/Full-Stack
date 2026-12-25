@@ -11,7 +11,7 @@ function eventLabel(ev) {
  * Event selector: dropdown of the logged-in user's events + manual ID fallback.
  * Calls onSelect(eventId) when a selection is made / loaded.
  */
-export default function EventPicker({ value, onChange, onSelect, submitLabel = 'Load' }) {
+export default function EventPicker({ value, onChange, onSelect, submitLabel = 'Load', className = '', inputClassName = 'input', buttonClassName = 'btn' }) {
   const [events, setEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
 
@@ -41,12 +41,12 @@ export default function EventPicker({ value, onChange, onSelect, submitLabel = '
 
   return (
     <form
-      className="inline-form"
+      className={`inline-form ${className}`.trim()}
       onSubmit={(e) => { e.preventDefault(); if (onSelect) onSelect(value); }}
     >
       {events.length > 0 ? (
         <select
-          className="select grow"
+          className={`${inputClassName} grow`}
           value={value}
           onChange={(e) => pick(e.target.value)}
           aria-label="Choose event"
@@ -58,14 +58,14 @@ export default function EventPicker({ value, onChange, onSelect, submitLabel = '
         </select>
       ) : (
         <input
-          className="input grow"
+          className={`${inputClassName} grow`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={loadingEvents ? 'Loading your events…' : 'Event ID (or login to pick from your events)'}
           aria-label="Event ID"
         />
       )}
-      <button className="btn" type="submit">{submitLabel}</button>
+      <button className={buttonClassName} type="submit">{submitLabel}</button>
     </form>
   );
 }

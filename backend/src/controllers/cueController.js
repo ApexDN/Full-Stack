@@ -1,6 +1,7 @@
 import { StageCue } from '../models/StageCue.js';
 import { ok, fail } from '../utils/response.js';
 import { emitDomain } from '../services/eventBus.js';
+import { sendMail } from '../services/mailService.js';
 
 const list = async (req, res) => {
   try {
@@ -61,6 +62,27 @@ const setStatus = async (req, res) => {
   } catch (err) { return fail(res, err.message, 400); }
 };
 
+// Manual "Send cue email now" from the Live Stage Console header.
+const sendReminderNow = async (req, res) => {
+  try {
+    const cue = await StageCue.findOne({ _id: req.params.id, eventId: req.params.eventId });
+    if (!cue) return fail(res, 'Stage cue not found', 404);
+    if (!cue.performerEmail) return fail(res, 'Cue has no performer email', 400);
+    const r = await sendMail({
+      to: cue.performerEmail,
+      subject: `Stage cue: "${cue.title}" starts soon`,
+      text: `Hello ${cue.performerName || 'performer'},\n\nThis is a manual cue reminder from EventFlow EMS. Your act "${cue.title}" is scheduled to start at ${new Date(cue.startTime).toISOString()}. Please be ready.`
+    });
+    const entry = { type: 'manual', status: r.status === 'sent' ? 'sent' : 'failed' };
+    if (r.reason) entry.error = r.reason;
+    cue.dispatchLog.push(entry);
+    await cue.save();
+    emitDomain('cue.updated', { eventId: req.params.eventId, cue, action: 'updated' });
+    emitDomain('notification.new', { eventId: req.params.eventId, type: 'cue-reminder', cueId: cue._id, reminder: 'manual', status: r.status });
+    return ok(res, cue, 'Cue email sent');
+  } catch (err) { return fail(res, err.message, 500); }
+};
+
 const logs = async (req, res) => {
   try {
     const cues = await StageCue.find({ eventId: req.params.eventId }).select('title performerEmail dispatchLog reminder30SentAt reminder10SentAt');
@@ -68,4 +90,4 @@ const logs = async (req, res) => {
   } catch (err) { return fail(res, err.message, 500); }
 };
 
-export const cueController = { list, getOne, create, update, remove, setStatus, logs };
+export const cueController = { list, getOne, create, update, remove, setStatus, logs, sendReminderNow };

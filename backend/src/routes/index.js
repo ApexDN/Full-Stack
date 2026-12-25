@@ -16,6 +16,8 @@ import financeRoutes from './financeRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import layoutRoutes from './layoutRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
+import ticketSummaryRoutes from './ticketSummaryRoutes.js';
+import orderRoutes from './orderRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -31,6 +33,8 @@ router.use('/hotels/:hotelId/menus', menuRoutes);
 router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
 router.use('/performers', performerRoutes);                              // Chamika
+router.use('/orders', orderRoutes);                                      // Udara
+
 
 // Specific sub-resources must be mounted before generic /events/:eventId routers.
 router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
@@ -40,6 +44,7 @@ router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
 router.use(`/events/${ID}/ticket-tiers`, ticketTierRoutes); // Udara
+router.use(`/events/${ID}/ticket-summary`, ticketSummaryRoutes); // Udara
 router.use(`/events/${ID}`, financeRoutes); // Amasha
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)
 

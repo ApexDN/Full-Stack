@@ -10,7 +10,9 @@ const userSchema = new mongoose.Schema({
   role: { type: String, enum: ROLES, default: 'attendee', required: true },
   phone: { type: String, default: '' },
   hotelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Hotel', default: null },
-  isActive: { type: Boolean, default: true }
+  isActive: { type: Boolean, default: true },
+  resetPasswordTokenHash: { type: String, default: null, select: false },
+  resetPasswordExpires: { type: Date, default: null, select: false }
 }, { timestamps: true });
 
 userSchema.pre('save', async function (next) {
