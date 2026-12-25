@@ -626,3 +626,45 @@
     min-height: 350px;
   }
 }
+/* Part 4 - Layout editing tools */
+
+.fp-tool {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.fp-tool:not(:disabled) {
+  cursor: pointer;
+}
+
+.fp-tool:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fp-tool:not(:disabled):hover {
+  border-color: var(--fp-purple);
+  background: var(--fp-surface-high);
+}
+
+.fp-tool.active {
+  background: var(--fp-purple-strong);
+  border-color: var(--fp-purple);
+  color: #ffffff;
+}
+
+.fp-delete-tool:not(:disabled) {
+  border-color: #a83d4a;
+  color: #ff929c;
+}
+
+.fp-delete-tool:not(:disabled):hover {
+  background: #57232c;
+  border-color: #ff929c;
+}
+
+.fp-property-row strong {
+  color: var(--fp-purple);
+}

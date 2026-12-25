@@ -128,6 +128,38 @@ function FloorPlanner({ mode }) {
     setPlacementItem(null);
   }
 
+  const handleObjectUpdate = (objectId, updates) => {
+    setObjects((prevObjects) =>
+      prevObjects.map((object) =>
+        object.id === objectId ? { ...object, ...updates } : object,
+      ),
+    );
+  };
+
+  const handleDuplicateObject = () => {
+    if (!selectedObject) return;
+
+    const duplicatedObject = {
+      ...selectedObject,
+      id: crypto.randomUUID(),
+      x: Math.min(selectedObject.x + 40, 1200 - selectedObject.width),
+      y: Math.min(selectedObject.y + 40, 800 - selectedObject.height),
+    };
+
+    setObjects((prevObjects) => [...prevObjects, duplicatedObject]);
+    setSelectedObjectId(duplicatedObject.id);
+  };
+
+  const handleDeleteObject = () => {
+    if (!selectedObjectId) return;
+
+    setObjects((prevObjects) =>
+      prevObjects.filter((object) => object.id !== selectedObjectId),
+    );
+
+    setSelectedObjectId(null);
+  };
+
   const tableCount = objects.filter(
     (object) => object.category === "table",
   ).length;
@@ -353,6 +385,25 @@ function FloorPlanner({ mode }) {
                     +
                   </button>
                 </div>
+
+                <div className="fp-tool-group">
+                  <button
+                    type="button"
+                    className="fp-tool"
+                    onClick={handleDuplicateObject}
+                    disabled={!selectedObject}
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="fp-tool fp-delete-tool"
+                    onClick={handleDeleteObject}
+                    disabled={!selectedObject}
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
 
               <FloorPlanCanvas
@@ -362,6 +413,7 @@ function FloorPlanner({ mode }) {
                 onObjectSelect={handleObjectSelect}
                 onCanvasPlace={handleCanvasPlace}
                 onCanvasDeselect={() => setSelectedObjectId(null)}
+                onObjectUpdate={handleObjectUpdate}
               />
 
               <div className="fp-canvas-footer">
@@ -427,6 +479,13 @@ function FloorPlanner({ mode }) {
                       <span>Dimensions</span>
                       <strong>
                         {selectedObject.width} × {selectedObject.height}
+                      </strong>
+                    </div>
+
+                    <div className="fp-property-row">
+                      <span>Rotation</span>
+                      <strong>
+                        {Math.round(selectedObject.rotation || 0)}°
                       </strong>
                     </div>
                   </>

@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Circle, Group, Layer, Line, Rect, Stage, Text } from "react-konva";
+import {
+  Circle,
+  Group,
+  Layer,
+  Line,
+  Rect,
+  Stage,
+  Text,
+  Transformer,
+} from "react-konva";
 
 const BASE_WIDTH = 1200;
 const BASE_HEIGHT = 800;
@@ -12,8 +21,11 @@ function FloorPlanCanvas({
   onObjectSelect,
   onCanvasPlace,
   onCanvasDeselect,
+  onObjectUpdate,
 }) {
   const containerRef = useRef(null);
+  const selectedGroupRef = useRef(null);
+  const transformerRef = useRef(null);
 
   const [containerSize, setContainerSize] = useState({
     width: 800,
@@ -21,17 +33,16 @@ function FloorPlanCanvas({
   });
 
   useEffect(() => {
-    const container = containerRef.current;
-
-    if (!container) return;
+    if (!containerRef.current) return;
 
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-
-      setContainerSize({ width, height });
+      setContainerSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
     });
 
-    observer.observe(container);
+    observer.observe(containerRef.current);
 
     return () => observer.disconnect();
   }, []);
@@ -41,78 +52,138 @@ function FloorPlanCanvas({
     containerSize.height / BASE_HEIGHT,
   );
 
-  const stageWidth = BASE_WIDTH * scale;
-  const stageHeight = BASE_HEIGHT * scale;
+  useEffect(() => {
+    const transformer = transformerRef.current;
+    const selectedGroup = selectedGroupRef.current;
 
-  const gridLines = [];
+    if (!transformer) return;
 
-  for (let x = GRID_SIZE; x < BASE_WIDTH; x += GRID_SIZE) {
-    gridLines.push({ points: [x, 0, x, BASE_HEIGHT] });
-  }
+    if (selectedGroup && selectedObjectId) {
+      transformer.nodes([selectedGroup]);
+    } else {
+      transformer.nodes([]);
+    }
 
-  for (let y = GRID_SIZE; y < BASE_HEIGHT; y += GRID_SIZE) {
-    gridLines.push({ points: [0, y, BASE_WIDTH, y] });
-  }
+    transformer.getLayer()?.batchDraw();
+  }, [selectedObjectId, objects]);
 
-  function handleStageClick(event) {
-    const stage = event.target.getStage();
-
-    // Object clicks are handled separately.
-    if (event.target !== stage) return;
+  const handleStageClick = (event) => {
+    if (event.target !== event.target.getStage()) return;
 
     if (placementItem) {
-      const pointer = stage.getPointerPosition();
+      const pointer = event.target.getStage().getPointerPosition();
 
       if (!pointer) return;
 
+      const logicalX = pointer.x / scale;
+      const logicalY = pointer.y / scale;
+
       onCanvasPlace({
-        x: pointer.x / scale,
-        y: pointer.y / scale,
+        x: logicalX - placementItem.width / 2,
+        y: logicalY - placementItem.height / 2,
       });
 
       return;
     }
 
     onCanvasDeselect();
-  }
+  };
 
-  function renderObject(object) {
+  const handleDragEnd = (event, object) => {
+    const node = event.target;
+
+    const x = Math.max(0, Math.min(node.x(), BASE_WIDTH - object.width));
+
+    const y = Math.max(0, Math.min(node.y(), BASE_HEIGHT - object.height));
+
+    node.position({ x, y });
+
+    onObjectUpdate(object.id, { x, y });
+  };
+
+  const handleTransformEnd = (object) => {
+    const node = selectedGroupRef.current;
+
+    if (!node) return;
+
+    const scaleX = node.scaleX();
+    const scaleY = node.scaleY();
+
+    const width = Math.max(20, Math.min(object.width * scaleX, BASE_WIDTH));
+
+    const height = Math.max(20, Math.min(object.height * scaleY, BASE_HEIGHT));
+
+    const x = Math.max(0, Math.min(node.x(), BASE_WIDTH - width));
+
+    const y = Math.max(0, Math.min(node.y(), BASE_HEIGHT - height));
+
+    const rotation = node.rotation();
+
+    node.scaleX(1);
+    node.scaleY(1);
+    node.position({ x, y });
+
+    onObjectUpdate(object.id, {
+      x,
+      y,
+      width,
+      height,
+      rotation,
+    });
+  };
+
+  const renderObject = (object) => {
     const isSelected = object.id === selectedObjectId;
 
     const commonShapeProps = {
       fill: object.color,
-      stroke: isSelected ? "#c5fe32" : "#d3bbff",
+      stroke: isSelected ? "#c5fe32" : "#e8dfee",
       strokeWidth: isSelected ? 4 : 2,
     };
+
+    const renderLabel = (label, fontSize = 16) => (
+      <Text
+        text={label}
+        width={object.width}
+        height={object.height}
+        align="center"
+        verticalAlign="middle"
+        fontSize={fontSize}
+        fill="#ffffff"
+        listening={false}
+      />
+    );
 
     return (
       <Group
         key={object.id}
+        ref={isSelected ? selectedGroupRef : null}
         x={object.x}
         y={object.y}
+        width={object.width}
+        height={object.height}
+        rotation={object.rotation || 0}
+        draggable={!placementItem}
         onClick={(event) => {
           event.cancelBubble = true;
           onObjectSelect(object.id);
         }}
+        onTap={(event) => {
+          event.cancelBubble = true;
+          onObjectSelect(object.id);
+        }}
+        onDragEnd={(event) => handleDragEnd(event, object)}
+        onTransformEnd={() => handleTransformEnd(object)}
       >
         {object.type === "round-table" && (
           <>
             <Circle
               x={object.width / 2}
               y={object.height / 2}
-              radius={object.width / 2}
+              radius={Math.min(object.width, object.height) / 2}
               {...commonShapeProps}
             />
-            <Text
-              x={0}
-              y={object.height / 2 - 8}
-              width={object.width}
-              text="Table"
-              align="center"
-              fontSize={14}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("Table")}
           </>
         )}
 
@@ -124,16 +195,7 @@ function FloorPlanCanvas({
               cornerRadius={5}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="Table"
-              align="center"
-              verticalAlign="middle"
-              fontSize={14}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("Table")}
           </>
         )}
 
@@ -142,19 +204,10 @@ function FloorPlanCanvas({
             <Circle
               x={object.width / 2}
               y={object.height / 2}
-              radius={object.width / 2}
+              radius={Math.min(object.width, object.height) / 2}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="C"
-              align="center"
-              verticalAlign="middle"
-              fontSize={16}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("C", 14)}
           </>
         )}
 
@@ -165,17 +218,7 @@ function FloorPlanCanvas({
               height={object.height}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="MAIN STAGE"
-              align="center"
-              verticalAlign="middle"
-              fontSize={15}
-              fontStyle="bold"
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("MAIN STAGE")}
           </>
         )}
 
@@ -187,16 +230,7 @@ function FloorPlanCanvas({
               cornerRadius={5}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="SOUND"
-              align="center"
-              verticalAlign="middle"
-              fontSize={13}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("SOUND")}
           </>
         )}
 
@@ -208,16 +242,7 @@ function FloorPlanCanvas({
               cornerRadius={5}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="BUFFET"
-              align="center"
-              verticalAlign="middle"
-              fontSize={13}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("BUFFET")}
           </>
         )}
 
@@ -228,58 +253,84 @@ function FloorPlanCanvas({
               height={object.height}
               {...commonShapeProps}
             />
-            <Text
-              width={object.width}
-              height={object.height}
-              text="ENTRY"
-              align="center"
-              verticalAlign="middle"
-              fontSize={13}
-              fill="#ffffff"
-              listening={false}
-            />
+            {renderLabel("ENTRY")}
           </>
         )}
       </Group>
     );
-  }
+  };
 
   return (
     <div
       ref={containerRef}
       className="fp-canvas-viewport"
-      aria-label="Interactive floor plan canvas"
       style={{
         cursor: placementItem ? "crosshair" : "default",
       }}
     >
       <Stage
-        width={stageWidth}
-        height={stageHeight}
+        width={BASE_WIDTH * scale}
+        height={BASE_HEIGHT * scale}
         scaleX={scale}
         scaleY={scale}
         onClick={handleStageClick}
+        onTap={handleStageClick}
       >
         <Layer listening={false}>
-          <Rect
-            width={BASE_WIDTH}
-            height={BASE_HEIGHT}
-            fill="#100d16"
-            stroke="#665b75"
-            strokeWidth={2}
-          />
+          <Rect width={BASE_WIDTH} height={BASE_HEIGHT} fill="#100d16" />
 
-          {gridLines.map((line, index) => (
+          {Array.from({ length: BASE_WIDTH / GRID_SIZE + 1 }, (_, index) => (
             <Line
-              key={index}
-              points={line.points}
-              stroke="#393240"
+              key={`vertical-${index}`}
+              points={[index * GRID_SIZE, 0, index * GRID_SIZE, BASE_HEIGHT]}
+              stroke="#38313f"
+              strokeWidth={1}
+            />
+          ))}
+
+          {Array.from({ length: BASE_HEIGHT / GRID_SIZE + 1 }, (_, index) => (
+            <Line
+              key={`horizontal-${index}`}
+              points={[0, index * GRID_SIZE, BASE_WIDTH, index * GRID_SIZE]}
+              stroke="#38313f"
               strokeWidth={1}
             />
           ))}
         </Layer>
 
-        <Layer>{objects.map(renderObject)}</Layer>
+        <Layer>
+          {objects.map(renderObject)}
+
+          <Transformer
+            ref={transformerRef}
+            rotateEnabled
+            resizeEnabled
+            keepRatio={false}
+            flipEnabled={false}
+            enabledAnchors={[
+              "top-left",
+              "top-center",
+              "top-right",
+              "middle-left",
+              "middle-right",
+              "bottom-left",
+              "bottom-center",
+              "bottom-right",
+            ]}
+            borderStroke="#c5fe32"
+            anchorStroke="#c5fe32"
+            anchorFill="#1e1a24"
+            anchorSize={9}
+            rotateAnchorOffset={35}
+            boundBoxFunc={(oldBox, newBox) => {
+              if (newBox.width < 20 || newBox.height < 20) {
+                return oldBox;
+              }
+
+              return newBox;
+            }}
+          />
+        </Layer>
       </Stage>
     </div>
   );
