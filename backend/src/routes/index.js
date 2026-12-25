@@ -18,6 +18,8 @@ import layoutRoutes from './layoutRoutes.js';
 import ticketTierRoutes from './ticketTierRoutes.js';
 import ticketSummaryRoutes from './ticketSummaryRoutes.js';
 import orderRoutes from './orderRoutes.js';
+import myTicketRoutes from './myTicketRoutes.js';
+import checkinRoutes from './checkinRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
@@ -34,7 +36,8 @@ router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
 router.use('/performers', performerRoutes);                              // Chamika
 router.use('/orders', orderRoutes);                                      // Udara
-
+router.use('/my-tickets', myTicketRoutes);                               // Udara
+router.use('/checkin', checkinRoutes);                                   // Udara
 
 // Specific sub-resources must be mounted before generic /events/:eventId routers.
 router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
