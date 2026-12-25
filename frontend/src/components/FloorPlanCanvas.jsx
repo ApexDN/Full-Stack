@@ -16,12 +16,15 @@ const GRID_SIZE = 40;
 
 function FloorPlanCanvas({
   objects,
+  baseObjects = [],
   selectedObjectId,
   placementItem,
   onObjectSelect,
   onCanvasPlace,
   onCanvasDeselect,
   onObjectUpdate,
+  canvasWidth = BASE_WIDTH,
+  canvasHeight = BASE_HEIGHT,
 }) {
   const containerRef = useRef(null);
   const selectedGroupRef = useRef(null);
@@ -47,9 +50,11 @@ function FloorPlanCanvas({
     return () => observer.disconnect();
   }, []);
 
+  const width = canvasWidth || BASE_WIDTH;
+  const height = canvasHeight || BASE_HEIGHT;
   const scale = Math.min(
-    containerSize.width / BASE_WIDTH,
-    containerSize.height / BASE_HEIGHT,
+    containerSize.width / width,
+    containerSize.height / height,
   );
 
   useEffect(() => {
@@ -72,17 +77,12 @@ function FloorPlanCanvas({
 
     if (placementItem) {
       const pointer = event.target.getStage().getPointerPosition();
-
       if (!pointer) return;
 
-      const logicalX = pointer.x / scale;
-      const logicalY = pointer.y / scale;
-
       onCanvasPlace({
-        x: logicalX - placementItem.width / 2,
-        y: logicalY - placementItem.height / 2,
+        x: pointer.x / scale,
+        y: pointer.y / scale,
       });
-
       return;
     }
 
@@ -91,54 +91,38 @@ function FloorPlanCanvas({
 
   const handleDragEnd = (event, object) => {
     const node = event.target;
-
-    const x = Math.max(0, Math.min(node.x(), BASE_WIDTH - object.width));
-
-    const y = Math.max(0, Math.min(node.y(), BASE_HEIGHT - object.height));
-
+    const x = Math.max(0, Math.min(node.x(), width - object.width));
+    const y = Math.max(0, Math.min(node.y(), height - object.height));
     node.position({ x, y });
-
     onObjectUpdate(object.id, { x, y });
   };
 
   const handleTransformEnd = (object) => {
     const node = selectedGroupRef.current;
-
     if (!node) return;
 
-    const scaleX = node.scaleX();
-    const scaleY = node.scaleY();
-
-    const width = Math.max(20, Math.min(object.width * scaleX, BASE_WIDTH));
-
-    const height = Math.max(20, Math.min(object.height * scaleY, BASE_HEIGHT));
-
-    const x = Math.max(0, Math.min(node.x(), BASE_WIDTH - width));
-
-    const y = Math.max(0, Math.min(node.y(), BASE_HEIGHT - height));
-
+    const nextWidth = Math.max(20, Math.min(object.width * node.scaleX(), width));
+    const nextHeight = Math.max(20, Math.min(object.height * node.scaleY(), height));
+    const x = Math.max(0, Math.min(node.x(), width - nextWidth));
+    const y = Math.max(0, Math.min(node.y(), height - nextHeight));
     const rotation = node.rotation();
 
     node.scaleX(1);
     node.scaleY(1);
     node.position({ x, y });
 
-    onObjectUpdate(object.id, {
-      x,
-      y,
-      width,
-      height,
-      rotation,
-    });
+    onObjectUpdate(object.id, { x, y, width: nextWidth, height: nextHeight, rotation });
   };
 
-  const renderObject = (object) => {
-    const isSelected = object.id === selectedObjectId;
+  const renderObject = (object, options = {}) => {
+    const locked = options.locked === true;
+    const isSelected = !locked && object.id === selectedObjectId;
 
     const commonShapeProps = {
       fill: object.color,
-      stroke: isSelected ? "#c5fe32" : "#e8dfee",
-      strokeWidth: isSelected ? 4 : 2,
+      stroke: locked ? "#5a5562" : isSelected ? "#c5fe32" : "#e8dfee",
+      strokeWidth: locked ? 1.5 : isSelected ? 4 : 2,
+      opacity: locked ? 0.55 : 1,
     };
 
     const renderLabel = (label, fontSize = 16) => (
@@ -156,24 +140,27 @@ function FloorPlanCanvas({
 
     return (
       <Group
-        key={object.id}
+        key={`${locked ? "base" : "event"}-${object.id}`}
         ref={isSelected ? selectedGroupRef : null}
         x={object.x}
         y={object.y}
         width={object.width}
         height={object.height}
         rotation={object.rotation || 0}
-        draggable={!placementItem}
+        draggable={!locked && !placementItem}
         onClick={(event) => {
+          if (locked) return;
           event.cancelBubble = true;
           onObjectSelect(object.id);
         }}
         onTap={(event) => {
+          if (locked) return;
           event.cancelBubble = true;
           onObjectSelect(object.id);
         }}
-        onDragEnd={(event) => handleDragEnd(event, object)}
-        onTransformEnd={() => handleTransformEnd(object)}
+        onDragEnd={locked ? undefined : (event) => handleDragEnd(event, object)}
+        onTransformEnd={locked ? undefined : () => handleTransformEnd(object)}
+        listening={!locked}
       >
         {object.type === "round-table" && (
           <>
@@ -269,29 +256,29 @@ function FloorPlanCanvas({
       }}
     >
       <Stage
-        width={BASE_WIDTH * scale}
-        height={BASE_HEIGHT * scale}
+        width={width * scale}
+        height={height * scale}
         scaleX={scale}
         scaleY={scale}
         onClick={handleStageClick}
         onTap={handleStageClick}
       >
         <Layer listening={false}>
-          <Rect width={BASE_WIDTH} height={BASE_HEIGHT} fill="#100d16" />
+          <Rect width={width} height={height} fill="#100d16" />
 
-          {Array.from({ length: BASE_WIDTH / GRID_SIZE + 1 }, (_, index) => (
+          {Array.from({ length: Math.floor(width / GRID_SIZE) + 1 }, (_, index) => (
             <Line
               key={`vertical-${index}`}
-              points={[index * GRID_SIZE, 0, index * GRID_SIZE, BASE_HEIGHT]}
+              points={[index * GRID_SIZE, 0, index * GRID_SIZE, height]}
               stroke="#38313f"
               strokeWidth={1}
             />
           ))}
 
-          {Array.from({ length: BASE_HEIGHT / GRID_SIZE + 1 }, (_, index) => (
+          {Array.from({ length: Math.floor(height / GRID_SIZE) + 1 }, (_, index) => (
             <Line
               key={`horizontal-${index}`}
-              points={[0, index * GRID_SIZE, BASE_WIDTH, index * GRID_SIZE]}
+              points={[0, index * GRID_SIZE, width, index * GRID_SIZE]}
               stroke="#38313f"
               strokeWidth={1}
             />
@@ -299,7 +286,8 @@ function FloorPlanCanvas({
         </Layer>
 
         <Layer>
-          {objects.map(renderObject)}
+          {baseObjects.map((object) => renderObject(object, { locked: true }))}
+          {objects.map((object) => renderObject(object))}
 
           <Transformer
             ref={transformerRef}
@@ -326,7 +314,6 @@ function FloorPlanCanvas({
               if (newBox.width < 20 || newBox.height < 20) {
                 return oldBox;
               }
-
               return newBox;
             }}
           />
