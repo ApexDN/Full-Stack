@@ -1,52 +1,133 @@
+
 import { Hotel } from '../models/Hotel.js';
 import { Layout } from '../models/Layout.js';
-import { Booking } from '../models/Booking.js';
 import { Expense } from '../models/Expense.js';
-import { StageCue } from '../models/StageCue.js';
 import { TicketTier } from '../models/TicketTier.js';
+import { StageCue } from '../models/StageCue.js';
 import { ok, fail } from '../utils/response.js';
 
-const sum = (list, fn) => list.reduce((total, x) => total + fn(x), 0);
+const sum = (items, getValue) =>
+  items.reduce((total, item) => total + getValue(item), 0);
 
 export async function getEventReport(req, res) {
   try {
     const event = req.event;
-    const eventId = event._id;
-    const [hotel, layout, bookings, expenses, cues, tiers] = await Promise.all([
-      event.venueId ? Hotel.findById(event.venueId) : null,
-      Layout.findOne({ eventId, status: 'sent' }).sort({ sentAt: -1 }),
-      Booking.find({ eventId }),
-      Expense.find({ eventId }),
-      StageCue.find({ eventId }).sort({ startTime: 1 }),
-      TicketTier.find({ eventId }),
-    ]);
-    const hall = hotel?.halls.id(event.hallId);
-    // List price x sold: promo discounts are not recorded on ticket tiers
-    const revenue = sum(tiers, (t) => t.sold * t.price);
-    const totalExpenses = sum(expenses, (e) => e.amount);
 
-    return ok(res, {
-      event: { title: event.title, date: event.date, status: event.status },
+    if (!event) {
+      return fail(res, 'Event not found', 404);
+    }
+
+    const eventId = event._id;
+
+    const [hotel, layout, expenses, ticketTiers, cues] =
+      await Promise.all([
+        event.venueId
+          ? Hotel.findById(event.venueId)
+          : Promise.resolve(null),
+
+        Layout.findOne({
+          eventId,
+          status: 'sent',
+        }).sort({ sentAt: -1 }),
+
+        Expense.find({ eventId }),
+
+        TicketTier.find({ eventId }),
+
+        StageCue.find({ eventId }).sort({ startTime: 1 }),
+      ]);
+
+    const hall = hotel?.halls?.id(event.hallId);
+
+    // Ticket summary
+    const ticketsSold = sum(
+      ticketTiers,
+      (tier) => tier.sold || 0
+    );
+
+    const ticketCapacity = sum(
+      ticketTiers,
+      (tier) => tier.quantity || 0
+    );
+
+    // Financial summary
+    const revenue = sum(
+      ticketTiers,
+      (tier) => (tier.sold || 0) * (tier.price || 0)
+    );
+
+    const totalExpenses = sum(
+      expenses,
+      (expense) => expense.amount || 0
+    );
+
+    // Cue summary
+    const cueSummary = {
+      total: cues.length,
+      scheduled: cues.filter((cue) => cue.status === 'Scheduled').length,
+      ready: cues.filter((cue) => cue.status === 'Ready').length,
+      inProgress: cues.filter((cue) => cue.status === 'In Progress').length,
+      completed: cues.filter((cue) => cue.status === 'Completed').length,
+      cancelled: cues.filter((cue) => cue.status === 'Cancelled').length,
+    };
+
+    const report = {
+      event: {
+        id: event._id,
+        title: event.title,
+        date: event.date,
+        status: event.status,
+      },
+
       venue: {
         hotel: hotel?.name ?? null,
         location: hotel?.location ?? null,
         hall: hall?.name ?? null,
-        guestCount: event.guestCount,
+        guestCount: event.guestCount ?? 0,
       },
+
       tickets: {
-        sold: sum(tiers, (t) => t.sold),
-        capacity: sum(tiers, (t) => t.quantity),
-        checkIns: null, // no check-in data on main yet
+        sold: ticketsSold,
+        capacity: ticketCapacity,
+        remaining: Math.max(ticketCapacity - ticketsSold, 0),
+        checkIns: null,
       },
-      performerBookings: {
-        total: bookings.length,
-        confirmed: bookings.filter((b) => b.status === 'Confirmed').length,
+
+      finance: {
+        revenue,
+        expenses: totalExpenses,
+        profit: revenue - totalExpenses,
       },
-      finance: { revenue, expenses: totalExpenses, profit: revenue - totalExpenses },
-      floorPlan: layout && { name: layout.name, sentAt: layout.sentAt, items: layout.items },
-      cues: cues.map((c) => ({ title: c.title, startTime: c.startTime, status: c.status })),
-    }, 'Report generated');
-  } catch (err) {
-    return fail(res, err.message, 500);
+
+      floorPlan: layout
+        ? {
+            name: layout.name,
+            sentAt: layout.sentAt,
+            items: layout.items,
+          }
+        : null,
+
+      cueSummary,
+
+      cues: cues.map((cue) => ({
+        title: cue.title,
+        performerName: cue.performerName,
+        startTime: cue.startTime,
+        durationMin: cue.durationMin,
+        responsible: cue.responsible,
+        status: cue.status,
+        dispatchLog: cue.dispatchLog,
+      })),
+    };
+
+    return ok(
+      res,
+      report,
+      'Event report generated successfully'
+    );
+  } catch (error) {
+    console.error('Event report error:', error);
+
+    return fail(res, 'Failed to generate event report', 500);
   }
 }
