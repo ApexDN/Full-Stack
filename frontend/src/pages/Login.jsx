@@ -158,7 +158,7 @@ export default function Login() {
                 <div className="stitch-field">
                   <div className="stitch-field-head">
                     <span className="stitch-field-label">Password</span>
-                    <a className="stitch-forgot" href="#forgot" onClick={(e) => e.preventDefault()}>Forgot password?</a>
+                    <Link className="stitch-forgot" to="/forgot-password">Forgot password?</Link>
                   </div>
                   <div className="stitch-input-wrap">
                     <input

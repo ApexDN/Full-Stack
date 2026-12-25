@@ -4,6 +4,8 @@ import Navbar from './components/Navbar.jsx';
 import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import TasksTemplates from './pages/TasksTemplates.jsx';
 import PerformerCatalogue from './pages/performers/PerformerCatalogue.jsx';
 import PerformerAvailability from './pages/performers/PerformerAvailability.jsx';
@@ -59,6 +61,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/console" element={<LiveConsole />} />
         <Route path="/events/:eventId/console" element={<LiveConsole />} />
         <Route path="/tasks" element={<TasksTemplates />} />
