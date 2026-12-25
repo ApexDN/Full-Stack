@@ -321,7 +321,7 @@ export default function TasksTemplates() {
   const firstBlocked = tasks.find((t) => t.status === 'Blocked');
 
   return (
-    <div className="stitch-shell">
+    <div className="stitch-root stitch-shell">
       <aside className="stitch-sidebar">
         <div>
           <Link className="stitch-side-brand" to="/">

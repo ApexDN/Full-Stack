@@ -336,7 +336,7 @@ export default function LiveConsole() {
   const remainingMs = spotlight && currentCue ? (new Date(currentCue.startTime).getTime() + (Number(currentCue.durationMin) || 10) * 60000) - nowMs : 0;
 
   return (
-    <div className="stitch-shell">
+    <div className="stitch-root stitch-shell">
       <aside className="stitch-sidebar">
         <div>
           <Link className="stitch-side-brand" to="/">
