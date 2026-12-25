@@ -11,6 +11,7 @@ const read = allowRoles('organizer', 'platform_admin', 'hotel_admin');
 const write = allowRoles('organizer', 'platform_admin');
 
 router.get('/', read, layoutController.list);
+router.get('/current', read, layoutController.getCurrent);
 router.get('/:id', read, layoutController.getOne);
 router.post('/', write, layoutController.create);
 router.post('/send', write, layoutController.send);

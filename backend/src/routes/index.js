@@ -4,6 +4,7 @@ import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
 import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
+import hallLayoutRoutes from './hallLayoutRoutes.js';
 import hotelDashboardRoutes from './hotelDashboardRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
@@ -29,6 +30,7 @@ router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
 router.use('/hotel', hotelDashboardRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
+router.use('/hotels/:hotelId([0-9a-fA-F]{24})/halls/:hallId([0-9a-fA-F]{24})/layout', hallLayoutRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
 router.use('/events', eventRoutes);
 router.use('/events/calendar', calendarRoutes);
