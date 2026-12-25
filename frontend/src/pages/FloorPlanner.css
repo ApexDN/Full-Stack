@@ -420,56 +420,17 @@
   color: var(--fp-purple);
 }
 
-.fp-canvas-placeholder {
-  min-height: 510px;
+.fp-canvas-viewport {
+  width: 100%;
+  height: 510px;
   margin-top: 14px;
-  padding: 20px;
+  padding: 12px;
   border: 1px solid var(--fp-border);
   border-radius: 5px;
-  background-color: #100d16;
-  background-image: radial-gradient(#393240 1px, transparent 1px);
-  background-size: 20px 20px;
+  background: #100d16;
   display: grid;
   place-items: center;
-  text-align: center;
-}
-
-.fp-placeholder-content {
-  max-width: 300px;
-}
-
-.fp-placeholder-icon {
-  font-size: 46px;
-  color: var(--fp-purple);
-}
-
-.fp-placeholder-content h2 {
-  margin: 12px 0 8px;
-  font-size: 17px;
-}
-
-.fp-placeholder-content p {
-  color: var(--fp-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.fp-placeholder-content > span {
-  display: inline-block;
-  margin-top: 15px;
-  padding: 7px 12px;
-  border-radius: 20px;
-  background: #373044;
-  color: var(--fp-purple);
-  font-size: 9px;
-  letter-spacing: 1px;
-}
-
-.fp-placeholder-content small {
-  display: block;
-  margin-top: 12px;
-  color: #968da1;
-  font-size: 10px;
+  overflow: hidden;
 }
 
 .fp-canvas-footer {

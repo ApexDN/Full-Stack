@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import "./FloorPlanner.css";
+import FloorPlanCanvas from "../components/FloorPlanCanvas.jsx";
 
 const paletteItems = [
   { icon: "◉", name: "Round Table", category: "table" },
@@ -230,23 +231,7 @@ function FloorPlanner({ mode }) {
                 </div>
               </div>
 
-              <div className="fp-canvas-placeholder">
-                <div className="fp-placeholder-content">
-                  <div className="fp-placeholder-icon">▦</div>
-                  <h2>{workspaceTitle}</h2>
-
-                  <p>
-                    {isHotelMode
-                      ? "Your permanent hall layout will be designed here."
-                      : "Your event floor plan will be designed here."}
-                  </p>
-
-                  <span>2D CANVAS WORKSPACE</span>
-                  <small>
-                    Interactive canvas and grid will be implemented in Part 2.
-                  </small>
-                </div>
-              </div>
+              <FloorPlanCanvas />
 
               <div className="fp-canvas-footer">
                 <div className="fp-legend">
