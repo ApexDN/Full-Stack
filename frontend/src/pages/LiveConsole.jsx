@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { API_URL, authHeaders, getUser } from '../auth.js';
 import EventPicker from '../components/EventPicker.jsx';
+import { performerApi } from '../api/performerApi.js';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
 const HOUR_PX = 64;
@@ -72,6 +73,8 @@ export default function LiveConsole() {
   const [view, setView] = useState('week');
   const [weekOffset, setWeekOffset] = useState(0);
   const [form, setForm] = useState({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
+  const [performers, setPerformers] = useState([]);
+  const [selectedPerformerId, setSelectedPerformerId] = useState('');
 
   async function loadCues(id = eventId) {
     const cleanId = (id || '').trim();
@@ -143,6 +146,31 @@ export default function LiveConsole() {
     }
   }
 
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const data = await performerApi.list();
+        const list = Array.isArray(data) ? data : (data?.performers || data?.items || []);
+        if (alive) setPerformers(list);
+      } catch {
+        // Performer list is optional; manual entry still works.
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  function pickPerformer(id) {
+    setSelectedPerformerId(id);
+    const p = performers.find((x) => String(x._id) === String(id));
+    if (!p) return;
+    setForm((f) => ({
+      ...f,
+      performerName: p.name || f.performerName,
+      performerEmail: (p.contactEmail || '').trim().toLowerCase()
+    }));
+  }
+
   async function createCue(e) {
     e.preventDefault();
     const id = (loadedEventId || eventId).trim();
@@ -176,6 +204,7 @@ export default function LiveConsole() {
       setLoadedEventId(id);
       setCues((prev) => [...prev, body.data].sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0)));
       setForm({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
+      setSelectedPerformerId('');
       setShowForm(false);
     } catch (err) {
       setError(err.message);
@@ -576,11 +605,22 @@ export default function LiveConsole() {
           {showForm ? (
             <form onSubmit={createCue} className="stitch-addform">
               <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
+              <select className="stitch-input no-icon" value={selectedPerformerId} onChange={(e) => pickPerformer(e.target.value)} aria-label="Pick performer">
+                <option value="">Pick performer (auto-fills email)</option>
+                {performers.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name}{p.contactEmail ? '' : ' (no email)'}
+                  </option>
+                ))}
+              </select>
               <input className="stitch-input no-icon" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
               <input className="stitch-input no-icon" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
               <input className="stitch-input no-icon" type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
               <input className="stitch-input no-icon" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
               <input className="stitch-input no-icon" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
+              {selectedPerformerId && !form.performerEmail ? (
+                <p style={{ margin: 0, color: '#fbbf24', fontSize: 12, alignSelf: 'center' }}>This performer has no contact email — add one in Performers so auto reminders can send.</p>
+              ) : null}
               <button className="stitch-btn-primary" style={{ marginTop: 0 }} type="submit" disabled={creating}>
                 {creating ? 'Adding…' : 'Add cue'}
               </button>
