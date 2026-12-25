@@ -1,16 +1,72 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./FloorPlanner.css";
 import FloorPlanCanvas from "../components/FloorPlanCanvas.jsx";
 
 const paletteItems = [
-  { icon: "◉", name: "Round Table", category: "table" },
-  { icon: "▭", name: "Rectangular Table", category: "table" },
-  { icon: "♙", name: "Banquet Chair", category: "seating" },
-  { icon: "▰", name: "Main Stage", category: "venue" },
-  { icon: "▦", name: "Sound Booth", category: "venue" },
-  { icon: "▤", name: "Buffet Station", category: "venue" },
-  { icon: "⇥", name: "Entry Gate", category: "venue" },
+  {
+    icon: "◉",
+    name: "Round Table",
+    type: "round-table",
+    category: "table",
+    width: 100,
+    height: 100,
+    color: "#7d39eb",
+  },
+  {
+    icon: "▭",
+    name: "Rectangular Table",
+    type: "rectangular-table",
+    category: "table",
+    width: 140,
+    height: 90,
+    color: "#7d39eb",
+  },
+  {
+    icon: "♙",
+    name: "Banquet Chair",
+    type: "banquet-chair",
+    category: "seating",
+    width: 40,
+    height: 40,
+    color: "#6540a5",
+  },
+  {
+    icon: "▰",
+    name: "Main Stage",
+    type: "main-stage",
+    category: "venue",
+    width: 220,
+    height: 90,
+    color: "#5933a1",
+  },
+  {
+    icon: "▦",
+    name: "Sound Booth",
+    type: "sound-booth",
+    category: "venue",
+    width: 110,
+    height: 75,
+    color: "#6540a5",
+  },
+  {
+    icon: "▤",
+    name: "Buffet Station",
+    type: "buffet-station",
+    category: "venue",
+    width: 150,
+    height: 65,
+    color: "#6540a5",
+  },
+  {
+    icon: "⇥",
+    name: "Entry Gate",
+    type: "entry-gate",
+    category: "venue",
+    width: 100,
+    height: 55,
+    color: "#6540a5",
+  },
 ];
 
 function SummaryItem({ label, value }) {
@@ -26,6 +82,63 @@ function FloorPlanner({ mode }) {
   const { hotelId, hallId, eventId } = useParams();
 
   const isHotelMode = mode === "hotel";
+
+  const [objects, setObjects] = useState([]);
+  const [selectedObjectId, setSelectedObjectId] = useState(null);
+  const [placementItem, setPlacementItem] = useState(null);
+
+  const selectedObject = objects.find(
+    (object) => object.id === selectedObjectId,
+  );
+
+  function handleCanvasPlace(position) {
+    if (!placementItem) return;
+
+    const newObject = {
+      id: crypto.randomUUID(),
+      type: placementItem.type,
+      name: placementItem.name,
+      category: placementItem.category,
+      x: Math.max(
+        0,
+        Math.min(
+          1200 - placementItem.width,
+          position.x - placementItem.width / 2,
+        ),
+      ),
+      y: Math.max(
+        0,
+        Math.min(
+          800 - placementItem.height,
+          position.y - placementItem.height / 2,
+        ),
+      ),
+      width: placementItem.width,
+      height: placementItem.height,
+      color: placementItem.color,
+    };
+
+    setObjects((previous) => [...previous, newObject]);
+    setSelectedObjectId(newObject.id);
+    setPlacementItem(null);
+  }
+
+  function handleObjectSelect(objectId) {
+    setSelectedObjectId(objectId);
+    setPlacementItem(null);
+  }
+
+  const tableCount = objects.filter(
+    (object) => object.category === "table",
+  ).length;
+
+  const seatingCount = objects.filter(
+    (object) => object.category === "seating",
+  ).length;
+
+  const otherCount = objects.filter(
+    (object) => object.category === "venue",
+  ).length;
 
   const pageTitle = isHotelMode
     ? "Hall Layout Designer"
@@ -186,19 +299,30 @@ function FloorPlanner({ mode }) {
 
               <div className="fp-palette-list">
                 {paletteItems.map((item) => (
-                  <div className="fp-palette-item" key={item.name}>
+                  <button
+                    type="button"
+                    className={`fp-palette-item ${
+                      placementItem?.type === item.type ? "active" : ""
+                    }`}
+                    key={item.type}
+                    onClick={() => {
+                      setPlacementItem(item);
+                      setSelectedObjectId(null);
+                    }}
+                    aria-pressed={placementItem?.type === item.type}
+                  >
                     <span className="fp-palette-icon">{item.icon}</span>
                     <span>{item.name}</span>
                     <span className="fp-palette-add">+</span>
-                  </div>
+                  </button>
                 ))}
               </div>
 
               <div className="fp-palette-tip">
                 <strong>QUICK TIP</strong>
                 <p>
-                  Select an object from the library to add it to your floor
-                  plan. Object placement will be available in the next stage.
+                  Select an object from the library, then click an empty area of
+                  the canvas to place it.
                 </p>
               </div>
             </aside>
@@ -231,7 +355,14 @@ function FloorPlanner({ mode }) {
                 </div>
               </div>
 
-              <FloorPlanCanvas />
+              <FloorPlanCanvas
+                objects={objects}
+                selectedObjectId={selectedObjectId}
+                placementItem={placementItem}
+                onObjectSelect={handleObjectSelect}
+                onCanvasPlace={handleCanvasPlace}
+                onCanvasDeselect={() => setSelectedObjectId(null)}
+              />
 
               <div className="fp-canvas-footer">
                 <div className="fp-legend">
@@ -274,8 +405,32 @@ function FloorPlanner({ mode }) {
 
                 <div className="fp-detail-row">
                   <span>Selected Object</span>
-                  <strong>None</strong>
+                  <strong>{selectedObject?.name || "None"}</strong>
                 </div>
+
+                {selectedObject && (
+                  <>
+                    <div className="fp-detail-row">
+                      <span>Category</span>
+                      <strong>{selectedObject.category}</strong>
+                    </div>
+
+                    <div className="fp-detail-row">
+                      <span>Position</span>
+                      <strong>
+                        {Math.round(selectedObject.x)},{" "}
+                        {Math.round(selectedObject.y)}
+                      </strong>
+                    </div>
+
+                    <div className="fp-detail-row">
+                      <span>Dimensions</span>
+                      <strong>
+                        {selectedObject.width} × {selectedObject.height}
+                      </strong>
+                    </div>
+                  </>
+                )}
 
                 {!isHotelMode && (
                   <div className="fp-detail-row">
@@ -293,22 +448,22 @@ function FloorPlanner({ mode }) {
 
                 <div className="fp-detail-row">
                   <span>Total Objects</span>
-                  <strong>0</strong>
+                  <strong>{objects.length}</strong>
                 </div>
 
                 <div className="fp-detail-row">
                   <span>Tables</span>
-                  <strong>0</strong>
+                  <strong>{tableCount}</strong>
                 </div>
 
                 <div className="fp-detail-row">
                   <span>Seating</span>
-                  <strong>0</strong>
+                  <strong>{seatingCount}</strong>
                 </div>
 
                 <div className="fp-detail-row">
                   <span>Other Items</span>
-                  <strong>0</strong>
+                  <strong>{otherCount}</strong>
                 </div>
               </section>
 
@@ -318,10 +473,23 @@ function FloorPlanner({ mode }) {
                 </div>
 
                 <div className="fp-selected-object">
-                  <span className="fp-selected-icon">◈</span>
+                  <span className="fp-selected-icon">
+                    {selectedObject
+                      ? paletteItems.find(
+                          (item) => item.type === selectedObject.type,
+                        )?.icon
+                      : "◈"}
+                  </span>
+
                   <div>
-                    <strong>New Layout</strong>
-                    <span>Waiting for design</span>
+                    <strong>{selectedObject?.name || "New Layout"}</strong>
+                    <span>
+                      {selectedObject
+                        ? "Object selected"
+                        : objects.length > 0
+                          ? `${objects.length} objects placed`
+                          : "Waiting for design"}
+                    </span>
                   </div>
                 </div>
               </section>

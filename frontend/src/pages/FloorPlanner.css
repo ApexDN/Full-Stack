@@ -357,6 +357,30 @@
   font-size: 11px;
 }
 
+.fp-palette-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: 0.15s ease;
+}
+
+.fp-palette-item:hover {
+  border-color: var(--fp-purple-strong);
+  background: var(--fp-surface-high);
+}
+
+.fp-palette-item.active {
+  border-color: var(--fp-lime);
+  background: #292d20;
+  color: var(--fp-lime);
+}
+
+.fp-palette-item.active .fp-palette-icon,
+.fp-palette-item.active .fp-palette-add {
+  color: var(--fp-lime);
+}
+
 .fp-palette-icon {
   color: var(--fp-purple);
   font-size: 16px;
