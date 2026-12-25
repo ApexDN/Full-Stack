@@ -182,21 +182,38 @@ All layout routes are scoped under `/api/events/:eventId/layout` and verify the 
 | Method | Path                                | Roles                                             | Description                                  |
 | ------ | ----------------------------------- | ------------------------------------------------- | -------------------------------------------- |
 | `GET`  | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`, `hotel_admin`      | List layouts for the event.                  |
+| `GET`  | `/api/events/:eventId/layout/current` | `organizer`, `platform_admin`, `hotel_admin`    | Get the latest event layout (or `data: null`). |
 | `GET`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`, `hotel_admin`      | Get one layout.                              |
 | `POST` | `/api/events/:eventId/layout`       | `organizer`, `platform_admin`                     | Create a draft layout.                       |
 | `PUT`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`                     | Update a draft layout (sent layouts: `409`). |
 | `DELETE` | `/api/events/:eventId/layout/:id` | `organizer`, `platform_admin`                     | Delete a draft layout (sent layouts: `409`). |
 | `POST` | `/api/events/:eventId/layout/send`  | `organizer`, `platform_admin`                     | Mark the layout sent and emit `layout.sent`. |
 
-- Layout body accepts only `venueId`, `name`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
-- `venueId` must match the event's venue (or reference an existing hotel when the event has no venue).
+- Layout body accepts only `venueId`, `hallId`, `name`, `canvasWidth`, `canvasHeight`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
+- `venueId` must match the event's venue (or reference an existing hotel when the event has no venue). Home/outdoor events store `venueId: null` and `hallId: null`.
+- `hallId` must be a hall of the event's hotel and match `event.hallId` when set; event layouts are stored independently of the hotel-owned base map.
+- `canvasWidth` / `canvasHeight` default to `1200` / `800` and must be positive numbers.
 - Each item is `{ id, type, x, y, w, h, rotation, label, color }` with numeric geometry and a maximum of 500 items.
 - Sending requires a venue on the event and a non-empty layout; after sending, create a new layout revision instead of editing the sent one.
+
+### Hotel Hall Base Layout (hotel-owned)
+
+One base map per `(hotelId, hallId)`, stored in the `HallLayout` collection. Reading it returns the saved map or an empty default (`canvasWidth: 1200`, `canvasHeight: 800`, `items: []`, `exists: false`).
+
+| Method | Path                                                        | Roles                                      | Description                                   |
+| ------ | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| `GET`  | `/api/hotels/:hotelId/halls/:hallId/layout`                 | assigned `hotel_admin`, `platform_admin`, `organizer`* | Retrieve the hall's saved base layout. |
+| `PUT`  | `/api/hotels/:hotelId/halls/:hallId/layout`                 | assigned `hotel_admin` only                 | Create or update the hall's base layout.      |
+
+- `*` Organizers may only read the base layout of a hotel/hall used by one of their own events.
+- Body accepts only `canvasWidth`, `canvasHeight`, and `items` (same item shape as event layouts). `updatedBy` is server-controlled.
+- Only the `hotel_admin` assigned to `hotelId` can create or modify this base map; `organizer`, `attendee`, `platform_admin`, and other hotel admins get `403`.
 
 ## Data shape notes
 - `eventId` on every event-scoped record.
 - Stage cue: `{ eventId, title, performerName, performerEmail, startTime, durationMin, responsible, status, reminder30SentAt, reminder10SentAt }`
-- Layout JSON: `{ eventId, venueId, items:[{id,type,x,y,w,h,rotation,label,color}] }`
+- Hall base layout JSON: `{ hotelId, hallId, canvasWidth, canvasHeight, items:[{id,type,x,y,w,h,rotation,label,color}], updatedBy }`
+- Event layout JSON: `{ eventId, venueId, hallId, name, canvasWidth, canvasHeight, items:[{id,type,x,y,w,h,rotation,label,color}] }`
 - Booking (Chamika): `{ eventId, performerId, performerName, performerEmail, date, startTime: "HH:mm", durationMin, fee, notes, status: Pending|Confirmed|Cancelled, cueId, confirmedAt, cancelledAt, cancelReason }`
   - Confirm → performer's day set to `booked`, a stage cue is created (`cueId` links it) and `cue.updated` + `booking.updated` are emitted.
   - Cancel (from Confirmed) → performer's day freed, linked cue set to `Cancelled`.
