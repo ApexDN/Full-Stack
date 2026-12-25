@@ -11,6 +11,7 @@ import PerformerSuggestions from './pages/performers/PerformerSuggestions.jsx';
 import PerformerBookings from './pages/performers/PerformerBookings.jsx';
 import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
+import FloorPlanner from './pages/FloorPlanner.jsx';
 import { getUser } from './auth.js';
 
 function Home() {
@@ -70,6 +71,14 @@ export default function App() {
         <Route path="/events/:eventId/bookings" element={<PerformerBookings />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route
+          path="/hotels/:hotelId/halls/:hallId/layout"
+          element={<FloorPlanner mode="hotel" />}
+        />
+        <Route
+          path="/events/:eventId/floor-plan"
+          element={<FloorPlanner mode="event" />}
+        />
       </Routes>
     </BrowserRouter>
   );
