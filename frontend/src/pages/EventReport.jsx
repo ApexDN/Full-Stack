@@ -28,12 +28,13 @@ export default function EventReport() {
   if (!report) return <main className="page">Loading report…</main>;
 
   const { event, venue, tickets, performerBookings: bookings, finance, floorPlan, cues } = report;
+  const bookingLine = bookings ? `${bookings.confirmed} confirmed of ${bookings.total}` : 'Not available';
   const sections = [
     ['Event', [['Date', day(event.date)], ['Status', event.status]]],
-    ['Venue', [['Hotel', venue.hotel], ['Location', venue.location], ['Hall', venue.hall], ['Expected guests', venue.guestCount], ['Floor plan', floorPlan ? `${floorPlan.items.length} items, sent ${day(floorPlan.sentAt)}` : 'Not submitted']]],
-    ['Tickets and bookings', [['Tickets sold', `${tickets.sold} of ${tickets.capacity}`], ['Check-ins', tickets.checkIns], ['Performer bookings', `${bookings.confirmed} confirmed of ${bookings.total}`]]],
-    ['Finance', [['Ticket revenue (list price)', money(finance.revenue)], ['Expenses', money(finance.expenses)], [finance.profit < 0 ? 'Loss' : 'Profit', money(Math.abs(finance.profit))]]],
-    ['Cue log', cues.length ? cues.map((c) => [c.title, `${new Date(c.startTime).toLocaleString()} (${c.status})`]) : [['Cues', 'None recorded']]],
+    ['Venue', [['Hotel', venue.hotel ?? 'Not available'], ['Location', venue.location ?? 'Not available'], ['Hall', venue.hall ?? 'Not available'], ['Expected guests', venue.guestCount ?? 0], ['Floor plan', floorPlan ? `${(floorPlan.items || []).length} items, sent ${day(floorPlan.sentAt)}` : 'Not submitted']]],
+    ['Tickets and bookings', [['Tickets sold', `${tickets.sold} of ${tickets.capacity}`], ['Check-ins', tickets.checkIns ?? 'Not available'], ['Performer bookings', bookingLine]]],
+    ['Finance', [['Ticket revenue', money(finance.revenue || 0)], ['Expenses', money(finance.expenses || 0)], [(finance.profit || 0) < 0 ? 'Loss' : 'Profit', money(Math.abs(finance.profit || 0))]]],
+    ['Cue log', cues && cues.length ? cues.map((c) => [c.title, `${new Date(c.startTime).toLocaleString()} (${c.status})`]) : [['Cues', 'None recorded']]],
   ];
 
   const download = () => {

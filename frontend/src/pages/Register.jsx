@@ -1,224 +1,152 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_URL } from '../auth.js';
 
-const API_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-const styles = {
-  page: {
-    fontFamily: 'system-ui',
-    minHeight: '80vh',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 24
-  },
-
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    border: '1px solid #e2e8f0',
-    borderRadius: 16,
-    padding: 24,
-    background: '#ffffff',
-    color: '#0f172a'
-  },
-
-  input: {
-    width: '100%',
-    padding: '10px 12px',
-    border: '1px solid #cbd5e1',
-    borderRadius: 8,
-    marginBottom: 12,
-    boxSizing: 'border-box',
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
-    fontSize: 15,
-    outlineColor: '#0f766e',
-    opacity: 1,
-    WebkitTextFillColor: '#0f172a'
-  },
-
-  button: {
-    width: '100%',
-    padding: '10px 16px',
-    border: 0,
-    borderRadius: 8,
-    background: '#0f766e',
-    color: '#ffffff',
-    cursor: 'pointer',
-    fontSize: 15
-  },
-
-  muted: {
-    color: '#64748b'
-  },
-
-  error: {
-    color: '#dc2626',
-    background: '#fef2f2',
-    padding: 10,
-    borderRadius: 8,
-    fontSize: 14
-  }
-};
+const ROLES = [
+  { key: 'attendee', icon: 'confirmation_number', title: 'Attendee', desc: 'Buy tickets & view QR passes', orgLabel: 'City (Optional)', submit: 'Create Attendee Account' },
+  { key: 'organizer', icon: 'event_available', title: 'Organizer', desc: 'Plan events, cues & floor plans', orgLabel: 'Organization / Company', submit: 'Create Organizer Account' },
+  { key: 'hotel', icon: 'hotel_class', title: 'Hotel Admin', desc: 'Manage halls, menus & handoffs', orgLabel: 'Hotel / Venue Name', submit: 'Create Hotel Admin Account' }
+];
 
 export default function Register() {
   const navigate = useNavigate();
-
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [org, setOrg] = useState('');
+  const [role, setRole] = useState('organizer');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const active = ROLES.find((r) => r.key === role) || ROLES[1];
+
   async function submit(e) {
     e.preventDefault();
-
     setLoading(true);
     setError('');
-
     try {
-      const payload = {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password
-      };
-
-      if (phone.trim()) {
-        payload.phone = phone.trim();
-      }
-
+      // Public self-register always creates an attendee account (backend-enforced).
+      // The role selector above sets workspace intent; elevated roles are promoted by an admin.
+      const payload = { name: name.trim(), email: email.trim().toLowerCase(), password };
+      if (phone.trim()) payload.phone = phone.trim();
       const res = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-
       const body = await res.json().catch(() => ({}));
-
       if (!res.ok || body.success === false) {
         throw new Error(body.message || 'Register failed');
       }
-
       localStorage.setItem('token', body.data.token);
       localStorage.setItem('user', JSON.stringify(body.data.user));
-
+      window.dispatchEvent(new Event('auth-changed'));
       navigate('/console');
-
     } catch (err) {
-      setError(err.message || 'Something went wrong');
-
+      setError(err.message);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main style={styles.page}>
-      <style>
-        {`
-          .register-input::placeholder {
-            color: #94a3b8 !important;
-            opacity: 1;
-          }
-
-          .register-input:-webkit-autofill,
-          .register-input:-webkit-autofill:hover,
-          .register-input:-webkit-autofill:focus {
-            -webkit-text-fill-color: #0f172a !important;
-            caret-color: #0f172a;
-          }
-
-          .register-input:focus {
-            border-color: #0f766e !important;
-          }
-        `}
-      </style>
-
-      <section style={styles.card}>
-        <h1 style={{ marginTop: 0, color: '#0f172a' }}>
-          Register
-        </h1>
-
-        <p style={styles.muted}>
-          Create your EventFlow account. New accounts start as attendee.
-        </p>
-
-        <form onSubmit={submit}>
-          <input
-            className="register-input"
-            style={styles.input}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Full name"
-            aria-label="Full name"
-            autoComplete="name"
-            required
-          />
-
-          <input
-            className="register-input"
-            style={styles.input}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            aria-label="Email"
-            autoComplete="email"
-            required
-          />
-
-          <input
-            className="register-input"
-            style={styles.input}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            aria-label="Password"
-            autoComplete="new-password"
-            required
-          />
-
-          <input
-            className="register-input"
-            style={styles.input}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone (optional)"
-            aria-label="Phone"
-            autoComplete="tel"
-          />
-
-          <button
-            style={{
-              ...styles.button,
-              opacity: loading ? 0.7 : 1
-            }}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? 'Creating...' : 'Create account'}
-          </button>
-        </form>
-
-        {error && (
-          <p style={styles.error}>
-            {error}
-          </p>
-        )}
-
-        <p style={styles.muted}>
-          Already have an account?{' '}
-          <Link to="/login" style={{ color: '#0f766e' }}>
-            Login
+    <main className="stitch-login">
+      <div className="stitch-login-inner">
+        <header className="stitch-login-top">
+          <Link className="stitch-brand" to="/">
+            <img src="/stitch/register/logo.png" alt="Marquee Logo" />
+            <span>Marquee</span>
           </Link>
-        </p>
-      </section>
+          <Link className="stitch-create-link" to="/login">Already have an account? Log in</Link>
+        </header>
+
+        <div className="stitch-login-main">
+          <section className="stitch-auth-card wide">
+            <div className="stitch-visual">
+              <img className="bg" src="/stitch/register/hero.jpg" alt="Winter Jazz and Culinary Gala live performance" />
+              <div className="shade" />
+              <div className="stitch-visual-top">
+                <span className="stitch-eyebrow">Get Started</span>
+                <span className="stitch-badge">3 Role Portals</span>
+              </div>
+              <div>
+                <h2>One workspace for organizers, venues, and guests.</h2>
+                <p>Choose your role to unlock 2D floor plan handoffs, smart performer matching, or instant QR passes.</p>
+                <div className="stitch-checklist">
+                  <div><span className="material-symbols-outlined">check_circle</span><span>2D banquet layouts synced with hotel admins</span></div>
+                  <div><span className="material-symbols-outlined">check_circle</span><span>Automated 30-min &amp; 10-min stage cue dispatch</span></div>
+                  <div><span className="material-symbols-outlined">check_circle</span><span>Instant QR e-ticketing and post-event P&amp;L</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div className="stitch-form-panel">
+              <div>
+                <h1>Create your Marquee account</h1>
+                <p className="sub">Select your primary role to tailor your workspace and permissions.</p>
+              </div>
+
+              <div className="stitch-roles" role="radiogroup" aria-label="Account role">
+                {ROLES.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    className={`stitch-role-btn${role === r.key ? ' selected' : ''}`}
+                    aria-checked={role === r.key}
+                    role="radio"
+                    onClick={() => setRole(r.key)}
+                  >
+                    <span className="material-symbols-outlined">{r.icon}</span>
+                    <span className="stitch-role-title">{r.title}</span>
+                    <span className="stitch-role-desc">{r.desc}</span>
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={submit}>
+                {error ? <p className="stitch-error" role="alert">{error}</p> : null}
+                <p className="stitch-role-note">
+                  Public registration always starts as an <strong>attendee</strong> account for security.
+                  Choose {active.title} above for your workspace intent — a platform admin promotes organizer / hotel_admin roles after signup.
+                </p>
+
+                <div className="stitch-form-2col">
+                  <div className="stitch-field" style={{ marginBottom: 0 }}>
+                    <span className="stitch-field-label">Full Name</span>
+                    <input className="stitch-input no-icon" value={name} onChange={(e) => setName(e.target.value)} placeholder="Elena Vance" aria-label="Full name" required />
+                  </div>
+                  <div className="stitch-field" style={{ marginBottom: 0 }}>
+                    <span className="stitch-field-label">{active.orgLabel}</span>
+                    <input className="stitch-input no-icon" value={org} onChange={(e) => setOrg(e.target.value)} placeholder={role === 'hotel' ? 'Grand Meridian Hotel' : role === 'attendee' ? 'Colombo' : 'Vance Live Productions'} aria-label={active.orgLabel} />
+                  </div>
+                </div>
+
+                <div className="stitch-field" style={{ marginTop: 16 }}>
+                  <span className="stitch-field-label">Email Address</span>
+                  <input className="stitch-input no-icon" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="elena@vancelive.com" aria-label="Email" required />
+                </div>
+
+                <div className="stitch-field">
+                  <span className="stitch-field-label">Password</span>
+                  <input className="stitch-input no-icon" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimum 8 characters" aria-label="Password" required />
+                </div>
+
+                <div className="stitch-field">
+                  <span className="stitch-field-label">Phone (optional)</span>
+                  <input className="stitch-input no-icon" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+94 7X XXX XXXX" aria-label="Phone" />
+                </div>
+
+                <button className="stitch-btn-primary" type="submit" disabled={loading}>
+                  {loading ? 'Creating…' : active.submit}
+                </button>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <footer className="stitch-footer">© 2026 Marquee Event Systems · Role permissions can be updated by Platform Admin</footer>
+      </div>
     </main>
   );
 }

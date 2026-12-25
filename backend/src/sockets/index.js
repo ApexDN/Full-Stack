@@ -103,6 +103,22 @@ export function initializeSocket(httpServer) {
     }
   });
 
+  // Chamika — performer booking updates go to the event's organizer, platform
+  // admins, and members of the server-authorized event room.
+  eventBus.on('booking.updated', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    const rooms = ['role:platform_admin'];
+
+    if (isValidEventId(normalized.organizerId)) {
+      rooms.push(`user:${normalized.organizerId}`);
+    }
+    if (isValidEventId(normalized.eventId)) {
+      rooms.push(`event:${normalized.eventId}`);
+    }
+
+    emitToRooms(io, rooms, 'booking.updated', normalized);
+  });
+
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
 
