@@ -5,6 +5,9 @@ import { User } from '../models/User.js';
 import { Budget } from '../models/Budget.js';
 import { Expense } from '../models/Expense.js';
 import { Notification } from '../models/Notification.js';
+import { TicketTier } from '../models/TicketTier.js';
+import { Order } from '../models/Order.js';
+import { Ticket } from '../models/Ticket.js';
 import { signToken } from '../services/tokenService.js';
 
 // These tests fake the database, so they run quickly without MongoDB
@@ -26,8 +29,27 @@ test('rejects a request with no login', async () => {
 test('calculates budget, spending and profit', async () => {
   jest.spyOn(Budget, 'findOne').mockResolvedValue({ amount: 100000 });
   jest.spyOn(Expense, 'find').mockResolvedValue([{ amount: 15000 }, { amount: 5000 }]);
+  jest.spyOn(TicketTier, 'find').mockResolvedValue([]);
+  jest.spyOn(Order, 'find').mockResolvedValue([]);
+  jest.spyOn(Ticket, 'countDocuments').mockResolvedValue(0);
   const res = await request(app).get(`${base}/finance-summary`).set('Authorization', auth);
-  expect(res.body.data).toMatchObject({ budget: 100000, totalExpenses: 20000, remaining: 80000, profit: -20000 });
+  expect(res.body.data).toMatchObject({ budget: 100000, totalExpenses: 20000, remaining: 80000, revenue: 0, profit: -20000 });
+});
+
+test('includes ticket revenue in finance summary', async () => {
+  jest.spyOn(Budget, 'findOne').mockResolvedValue({ amount: 50000 });
+  jest.spyOn(Expense, 'find').mockResolvedValue([{ amount: 10000 }]);
+  jest.spyOn(TicketTier, 'find').mockResolvedValue([
+    { _id: 't1', name: 'VIP', price: 5000, quantity: 20, sold: 2 },
+    { _id: 't2', name: 'GA', price: 2000, quantity: 50, sold: 3 }
+  ]);
+  jest.spyOn(Order, 'find').mockResolvedValue([
+    { tierId: 't1', total: 9000, status: 'confirmed' },
+    { tierId: 't2', total: 6000, status: 'confirmed' }
+  ]);
+  jest.spyOn(Ticket, 'countDocuments').mockResolvedValue(4);
+  const res = await request(app).get(`${base}/finance-summary`).set('Authorization', auth);
+  expect(res.body.data).toMatchObject({ budget: 50000, totalExpenses: 10000, remaining: 40000, revenue: 15000, profit: 5000 });
 });
 
 test('rejects a negative budget', async () => {
