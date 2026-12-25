@@ -103,6 +103,28 @@ export function initializeSocket(httpServer) {
     }
   });
 
+  // Dewmith — organizer requests hotel layout handoff review.
+  eventBus.on('layout.handoff.requested', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    if (!isValidEventId(normalized.eventId) || !isValidEventId(normalized.hotelId)) return;
+
+    const rooms = [`event:${normalized.eventId}`];
+    const recipientIds = Array.isArray(normalized.recipientUserIds)
+      ? normalized.recipientUserIds.filter((id) => isValidEventId(String(id)))
+      : [];
+    for (const userId of recipientIds) rooms.push(`user:${userId}`);
+    emitToRooms(io, rooms, 'layout.handoff.requested', normalized);
+  });
+
+  // Dewmith — hotel admin accepted/rejected handoff request; notify organizer.
+  eventBus.on('layout.handoff.responded', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    if (!isValidEventId(normalized.eventId) || !isValidEventId(normalized.organizerId)) return;
+
+    const rooms = [`user:${normalized.organizerId}`, `event:${normalized.eventId}`];
+    emitToRooms(io, rooms, 'layout.handoff.responded', normalized);
+  });
+
   // Chamika — performer booking updates go to the event's organizer, platform
   // admins, and members of the server-authorized event room.
   eventBus.on('booking.updated', (payload) => {

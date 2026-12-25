@@ -6,6 +6,8 @@ import hotelRoutes from './hotelRoutes.js';
 import menuRoutes from './menuRoutes.js';
 import hallLayoutRoutes from './hallLayoutRoutes.js';
 import hotelDashboardRoutes from './hotelDashboardRoutes.js';
+import hotelHandoffRoutes from './hotelHandoffRoutes.js';
+import layoutHandoffRoutes from './layoutHandoffRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import calendarRoutes from './calendarRoutes.js';
 import performerRoutes from './performerRoutes.js';
@@ -29,6 +31,7 @@ router.use('/auth', authRoutes);
 router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
 router.use('/hotel', hotelDashboardRoutes);
+router.use('/hotel', hotelHandoffRoutes);
 router.use('/hotels/:hotelId/menus', menuRoutes);
 router.use('/hotels/:hotelId([0-9a-fA-F]{24})/halls/:hallId([0-9a-fA-F]{24})/layout', hallLayoutRoutes);
 // Static module routes must be registered before generic /events/:id mounts.
@@ -42,6 +45,7 @@ router.use('/orders', orderRoutes);                                      // Udar
 router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
 router.use(`/events/${ID}/bookings`, bookingRoutes);                  // Chamika
 router.use(`/events/${ID}/layout`, layoutRoutes);   // Dewmith
+router.use(`/events/${ID}/handoff-requests`, layoutHandoffRoutes); // Dewmith
 router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
