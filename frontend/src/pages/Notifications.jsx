@@ -8,6 +8,8 @@ const pill = { padding: '10px 20px', borderRadius: 999, border: `1px solid ${c.l
 const lime = { ...pill, background: '#D4FC62', color: '#1E2A00' };
 // Icon, colours, source name and button for each kind of notification
 const KINDS = {
+  booking: ['artist', '#7D39EB', '#FFFFFF', 'Performer bookings', null, ''],
+  cue: ['timer', '#D3BBFF', '#2A0066', 'Live Stage Console', '/console', 'Open Console'],
   'cue-reminder': ['schedule_send', '#D4FC62', '#1E2A00', 'Live Stage Console', '/console', 'Open Console'],
   expense: ['warning', '#FFF1CC', '#6B4A00', 'Expenses & P&L', '/finance', 'View Expenses'],
   update: ['check_circle', '#E3F9E9', '#1F4D2E', 'Event updates', null, '']
@@ -56,7 +58,6 @@ export default function Notifications() {
           <div><span style={{ color: c.muted }}>Organizer</span> &rsaquo; <b>Notifications</b></div>
           <div style={{ display: 'flex', gap: 12 }}>
             <button style={pill} onClick={() => run('/read-all')}>Mark All Read</button>
-            <button style={{ ...lime, opacity: 0.6, cursor: 'default' }} disabled title="Not built yet">Alert Settings</button>
           </div>
         </header>
         <main style={{ maxWidth: 1000, margin: '0 auto', padding: 24 }}>
