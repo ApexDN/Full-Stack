@@ -227,3 +227,6 @@
   .stitch-root, .anim-stagger > *, .anim-shimmer { animation: none !important; }
   .stitch-root button, .stitch-root .stitch-nav-item { transition: none !important; }
 }
+
+/* Stop pull-to-reload gap + browser spinner on scroll-up */
+html, body, .stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scroll { overscroll-behavior: none; }
