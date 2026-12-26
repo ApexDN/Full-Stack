@@ -179,9 +179,9 @@ function ProCursor() {
     const onEnter = () => { ringEl.style.opacity = ''; };
 
     const loop = () => {
-      ring.current.x += (pos.current.x - ring.current.x) * 0.2;
-      ring.current.y += (pos.current.y - ring.current.y) * 0.2;
-      ringEl.style.transform = `translate(${ring.current.x}px, ${ring.current.y}px) translate(-50%, -50%)`;
+      ring.current.x += (pos.current.x - ring.current.x) * 0.35;
+      ring.current.y += (pos.current.y - ring.current.y) * 0.35;
+      ringEl.style.transform = `translate(${ring.current.x}px, ${ring.current.y}px) translate(-20%, -20%)`;
       raf.current = requestAnimationFrame(loop);
     };
     raf.current = requestAnimationFrame(loop);
