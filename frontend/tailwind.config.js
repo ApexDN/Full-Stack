@@ -2,6 +2,8 @@
 export default {
   content: [
     './index.html',
+    './src/App.jsx',
+    './src/pages/HomeDashboard.jsx',
     './src/pages/Login.jsx',
     './src/pages/Register.jsx',
     './src/pages/ForgotPassword.jsx',
@@ -56,6 +58,18 @@ export default {
         'dark-on-surface-variant': '#CCC3D8',
         'dark-outline': '#968EA2',
         'dark-outline-variant': '#4A4455',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        success: '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        warning: '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
       },
       borderRadius: { DEFAULT: '4px', sm: '4px', md: '8px', lg: '8px', xl: '12px', full: '999px' },
       spacing: {
