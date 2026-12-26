@@ -207,7 +207,7 @@ export default function HomeDashboard() {
 
   return (
     <div className="stitch-root">
-      <div className="h-screen flex overflow-hidden bg-dark-surface ems-shade-bg text-dark-on-surface font-body antialiased">
+      <div className="h-screen flex overflow-hidden bg-[#100d16]/60 ems-shade-bg text-dark-on-surface font-body antialiased">
         <aside className="w-60 shrink-0 sticky top-0 h-screen overflow-y-auto bg-dark-surface-container-lowest border-r border-dark-outline-variant flex-col justify-between p-4 hidden lg:flex" style={{ display: 'flex' }}>
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between px-2 pt-1">
