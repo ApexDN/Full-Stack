@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
 import app from '../app.js';
+import { describeNotification } from '../routes/notificationRoutes.js';
 import { User } from '../models/User.js';
 import { Budget } from '../models/Budget.js';
 import { Expense } from '../models/Expense.js';
@@ -68,4 +69,10 @@ test('marks notifications as read or unread', async () => {
   jest.spyOn(Notification, 'find').mockReturnValue({ sort: () => ({ limit: () => ({ lean: async () => docs }) }) });
   const res = await request(app).get('/api/notifications').set('Authorization', auth);
   expect(res.body.data.map((n) => n.read)).toEqual([true, false]);
+});
+
+test('labels booking and cue reminder notifications', () => {
+  expect(describeNotification({ data: { performerId: 'p1' }, action: 'confirmed' }))
+    .toEqual({ type: 'booking', message: 'Performer booking: confirmed' });
+  expect(describeNotification({ type: 'cue-reminder', reminder: '30min', status: 'sent' }).type).toBe('cue-reminder');
 });
