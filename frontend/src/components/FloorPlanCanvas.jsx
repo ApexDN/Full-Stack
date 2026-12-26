@@ -25,10 +25,15 @@ function FloorPlanCanvas({
   onObjectUpdate,
   canvasWidth = BASE_WIDTH,
   canvasHeight = BASE_HEIGHT,
+  zoom = 1,
+  showGrid = true,
+  panMode = false,
 }) {
   const containerRef = useRef(null);
   const selectedGroupRef = useRef(null);
   const transformerRef = useRef(null);
+  const panDragRef = useRef(null);
+  const [panning, setPanning] = useState(false);
 
   const [containerSize, setContainerSize] = useState({
     width: 800,
@@ -52,10 +57,8 @@ function FloorPlanCanvas({
 
   const width = canvasWidth || BASE_WIDTH;
   const height = canvasHeight || BASE_HEIGHT;
-  const scale = Math.min(
-    containerSize.width / width,
-    containerSize.height / height,
-  );
+  const scale =
+    Math.min(containerSize.width / width, containerSize.height / height) * zoom;
 
   useEffect(() => {
     const transformer = transformerRef.current;
@@ -72,8 +75,31 @@ function FloorPlanCanvas({
     transformer.getLayer()?.batchDraw();
   }, [selectedObjectId, objects]);
 
+  const handlePanStart = (event) => {
+    if (!panMode || event.button !== 0 || !containerRef.current) return;
+    panDragRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      scrollLeft: containerRef.current.scrollLeft,
+      scrollTop: containerRef.current.scrollTop,
+    };
+    setPanning(true);
+  };
+
+  const handlePanMove = (event) => {
+    const drag = panDragRef.current;
+    if (!drag || !containerRef.current) return;
+    containerRef.current.scrollLeft = drag.scrollLeft - (event.clientX - drag.x);
+    containerRef.current.scrollTop = drag.scrollTop - (event.clientY - drag.y);
+  };
+
+  const handlePanEnd = () => {
+    panDragRef.current = null;
+    setPanning(false);
+  };
+
   const handleStageClick = (event) => {
-    if (event.target !== event.target.getStage()) return;
+    if (panMode || event.target !== event.target.getStage()) return;
 
     if (placementItem) {
       const pointer = event.target.getStage().getPointerPosition();
@@ -147,7 +173,7 @@ function FloorPlanCanvas({
         width={object.width}
         height={object.height}
         rotation={object.rotation || 0}
-        draggable={!locked && !placementItem}
+        draggable={!locked && !placementItem && !panMode}
         onClick={(event) => {
           if (locked) return;
           event.cancelBubble = true;
@@ -247,78 +273,86 @@ function FloorPlanCanvas({
     );
   };
 
+  const viewportCursor = panning ? "grabbing" : panMode ? "grab" : placementItem ? "crosshair" : "default";
+
   return (
     <div
       ref={containerRef}
       className="fp-canvas-viewport"
-      style={{
-        cursor: placementItem ? "crosshair" : "default",
-      }}
+      style={{ cursor: viewportCursor }}
+      onMouseDown={handlePanStart}
+      onMouseMove={handlePanMove}
+      onMouseUp={handlePanEnd}
+      onMouseLeave={handlePanEnd}
     >
-      <Stage
-        width={width * scale}
-        height={height * scale}
-        scaleX={scale}
-        scaleY={scale}
-        onClick={handleStageClick}
-        onTap={handleStageClick}
-      >
-        <Layer listening={false}>
-          <Rect width={width} height={height} fill="#100d16" />
+      <div className="fp-stage-wrap">
+        <Stage
+          width={Math.max(200, width * scale)}
+          height={Math.max(200, height * scale)}
+          scaleX={scale}
+          scaleY={scale}
+          onClick={handleStageClick}
+          onTap={handleStageClick}
+        >
+          <Layer listening={false}>
+            <Rect width={width} height={height} fill="#100d16" />
 
-          {Array.from({ length: Math.floor(width / GRID_SIZE) + 1 }, (_, index) => (
-            <Line
-              key={`vertical-${index}`}
-              points={[index * GRID_SIZE, 0, index * GRID_SIZE, height]}
-              stroke="#38313f"
-              strokeWidth={1}
+            {showGrid &&
+              Array.from({ length: Math.floor(width / GRID_SIZE) + 1 }, (_, index) => (
+                <Line
+                  key={`vertical-${index}`}
+                  points={[index * GRID_SIZE, 0, index * GRID_SIZE, height]}
+                  stroke="#38313f"
+                  strokeWidth={1}
+                />
+              ))}
+
+            {showGrid &&
+              Array.from({ length: Math.floor(height / GRID_SIZE) + 1 }, (_, index) => (
+                <Line
+                  key={`horizontal-${index}`}
+                  points={[0, index * GRID_SIZE, width, index * GRID_SIZE]}
+                  stroke="#38313f"
+                  strokeWidth={1}
+                />
+              ))}
+          </Layer>
+
+          <Layer>
+            {baseObjects.map((object) => renderObject(object, { locked: true }))}
+            {objects.map((object) => renderObject(object))}
+
+            <Transformer
+              ref={transformerRef}
+              rotateEnabled
+              resizeEnabled
+              keepRatio={false}
+              flipEnabled={false}
+              enabledAnchors={[
+                "top-left",
+                "top-center",
+                "top-right",
+                "middle-left",
+                "middle-right",
+                "bottom-left",
+                "bottom-center",
+                "bottom-right",
+              ]}
+              borderStroke="#c5fe32"
+              anchorStroke="#c5fe32"
+              anchorFill="#1e1a24"
+              anchorSize={9}
+              rotateAnchorOffset={35}
+              boundBoxFunc={(oldBox, newBox) => {
+                if (newBox.width < 20 || newBox.height < 20) {
+                  return oldBox;
+                }
+                return newBox;
+              }}
             />
-          ))}
-
-          {Array.from({ length: Math.floor(height / GRID_SIZE) + 1 }, (_, index) => (
-            <Line
-              key={`horizontal-${index}`}
-              points={[0, index * GRID_SIZE, width, index * GRID_SIZE]}
-              stroke="#38313f"
-              strokeWidth={1}
-            />
-          ))}
-        </Layer>
-
-        <Layer>
-          {baseObjects.map((object) => renderObject(object, { locked: true }))}
-          {objects.map((object) => renderObject(object))}
-
-          <Transformer
-            ref={transformerRef}
-            rotateEnabled
-            resizeEnabled
-            keepRatio={false}
-            flipEnabled={false}
-            enabledAnchors={[
-              "top-left",
-              "top-center",
-              "top-right",
-              "middle-left",
-              "middle-right",
-              "bottom-left",
-              "bottom-center",
-              "bottom-right",
-            ]}
-            borderStroke="#c5fe32"
-            anchorStroke="#c5fe32"
-            anchorFill="#1e1a24"
-            anchorSize={9}
-            rotateAnchorOffset={35}
-            boundBoxFunc={(oldBox, newBox) => {
-              if (newBox.width < 20 || newBox.height < 20) {
-                return oldBox;
-              }
-              return newBox;
-            }}
-          />
-        </Layer>
-      </Stage>
+          </Layer>
+        </Stage>
+      </div>
     </div>
   );
 }

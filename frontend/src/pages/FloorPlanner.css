@@ -180,6 +180,8 @@
 
 .fp-header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 10px;
 }
 
@@ -189,7 +191,17 @@
   padding: 10px 17px;
   font-size: 12px;
   font-weight: 700;
-  opacity: 0.65;
+  opacity: 1;
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.fp-btn:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+.fp-btn:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -429,14 +441,14 @@
 
 .fp-tool {
   padding: 7px 9px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 5px;
   background: var(--fp-surface-low);
   color: var(--fp-text);
   font-size: 10px;
   white-space: nowrap;
-  opacity: 0.75;
-  cursor: not-allowed;
+  opacity: 1;
+  cursor: pointer;
 }
 
 .fp-tool.active {
@@ -452,9 +464,13 @@
   border: 1px solid var(--fp-border);
   border-radius: 5px;
   background: #100d16;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+  display: flex;
+  overflow: auto;
+}
+
+.fp-stage-wrap {
+  flex: none;
+  margin: auto;
 }
 
 .fp-canvas-footer {
@@ -667,4 +683,127 @@
 
 .fp-property-row strong {
   color: var(--fp-purple);
+}
+
+.fp-handoff-note {
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px solid var(--fp-border);
+  border-radius: 5px;
+  background: var(--fp-surface-low);
+  color: var(--fp-text);
+  font: inherit;
+  font-size: 11px;
+  resize: vertical;
+}
+
+.fp-handoff-note:disabled {
+  opacity: 0.5;
+}
+
+.fp-handoff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fp-handoff-item {
+  padding: 9px;
+  border: 1px solid #302b37;
+  border-radius: 6px;
+  background: var(--fp-surface-low);
+}
+
+.fp-handoff-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fp-handoff-date {
+  color: var(--fp-muted);
+  font-size: 10px;
+}
+
+.fp-handoff-status {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fp-handoff-status.pending {
+  background: #2b2118;
+  color: #e8bd78;
+}
+
+.fp-handoff-status.accepted {
+  background: #1d3326;
+  color: #86efac;
+}
+
+.fp-handoff-status.rejected {
+  background: #3a2027;
+  color: #ff929c;
+}
+
+.fp-handoff-text {
+  margin: 6px 0 0;
+  color: var(--fp-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.fp-handoff-refresh {
+  margin-top: 10px;
+  padding: 5px 10px;
+  border: 1px solid var(--fp-border);
+  border-radius: 5px;
+  background: var(--fp-surface-low);
+  color: var(--fp-purple);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.fp-handoff-refresh:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fp-handoff-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.fp-handoff-action {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--fp-border);
+  background: var(--fp-surface);
+  color: var(--fp-text);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fp-handoff-action.accept {
+  border-color: #4ade80;
+  color: #86efac;
+}
+
+.fp-handoff-action.reject {
+  border-color: #f87171;
+  color: #ff929c;
+}
+
+.fp-handoff-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
