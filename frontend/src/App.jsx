@@ -141,32 +141,28 @@ function TopPullLoader() {
   );
 }
 
-// Cursor effects for Dulan's screens: normal cursor + hover ring on buttons + click ripple.
+// Cursor for Dulan's screens: normal arrow shape, outline glows on button hover.
 function ProCursor() {
   const { pathname } = useLocation();
-  const ringRef = React.useRef(null);
-  const pos = React.useRef({ x: -100, y: -100 });
-  const ring = React.useRef({ x: -100, y: -100 });
-  const raf = React.useRef(0);
+  const cursorRef = React.useRef(null);
   const mine = MY_ROUTE.test(pathname);
 
   React.useEffect(() => {
     if (!mine) return undefined;
-    const ringEl = ringRef.current;
-    if (!ringEl) return undefined;
+    const el = cursorRef.current;
+    if (!el) return undefined;
 
     const onMove = (e) => {
-      pos.current.x = e.clientX;
-      pos.current.y = e.clientY;
+      el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      if (el.style.opacity !== '1') el.style.opacity = '1';
     };
     const onOver = (e) => {
       const t = e.target;
       const interactive = t.closest && t.closest('a, button, input, select, textarea, [role="button"], label, .stitch-kpi, .stitch-approach-card, .stitch-template-card, tr');
-      ringEl.classList.toggle('hover', Boolean(interactive));
+      el.classList.toggle('hover', Boolean(interactive));
     };
     const onDown = (e) => {
-      ringEl.classList.add('down');
-      // click ripple
+      el.classList.add('down');
       const r = document.createElement('span');
       r.className = 'stitch-click-ripple';
       r.style.left = e.clientX + 'px';
@@ -174,17 +170,9 @@ function ProCursor() {
       document.body.appendChild(r);
       setTimeout(() => r.remove(), 600);
     };
-    const onUp = () => { ringEl.classList.remove('down'); };
-    const onLeave = () => { ringEl.style.opacity = '0'; };
-    const onEnter = () => { ringEl.style.opacity = ''; };
-
-    const loop = () => {
-      ring.current.x += (pos.current.x - ring.current.x) * 0.35;
-      ring.current.y += (pos.current.y - ring.current.y) * 0.35;
-      ringEl.style.transform = `translate(${ring.current.x}px, ${ring.current.y}px) translate(-20%, -20%)`;
-      raf.current = requestAnimationFrame(loop);
-    };
-    raf.current = requestAnimationFrame(loop);
+    const onUp = () => { el.classList.remove('down'); };
+    const onLeave = () => { el.style.opacity = '0'; };
+    const onEnter = () => { el.style.opacity = '1'; };
 
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseover', onOver);
@@ -199,12 +187,18 @@ function ProCursor() {
       window.removeEventListener('mouseup', onUp);
       document.removeEventListener('mouseleave', onLeave);
       document.removeEventListener('mouseenter', onEnter);
-      cancelAnimationFrame(raf.current);
     };
   }, [mine]);
 
   if (!mine) return null;
-  return <div ref={ringRef} className="stitch-cursor-ring" aria-hidden="true" />;
+  return (
+    <div ref={cursorRef} className="stitch-cursor-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+        <path className="cursor-outline" d="M1 1 L1 27 L8.2 19.6 L13.4 30.5 L17.8 28.4 L12.4 17.8 L22 17.8 Z" />
+        <path className="cursor-fill" d="M3.2 5.2 L3.2 22.2 L8.1 17.1 L13.7 28.2 L15.6 27.3 L9.9 16.1 L17.8 16.1 Z" />
+      </svg>
+    </div>
+  );
 }
 
 export default function App() {
