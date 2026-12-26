@@ -256,37 +256,45 @@ html, body, .stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scr
   .stitch-pull-loader .pull-ring { animation: none; }
 }
 
-/* ---- Pro cursor (my stitch screens) ---- */
-.stitch-root, .stitch-root * { cursor: none !important; }
-.stitch-cursor-dot, .stitch-cursor-ring {
+/* ---- Cursor effects (normal cursor kept, my stitch screens) ---- */
+.stitch-cursor-ring {
   position: fixed; top: 0; left: 0; pointer-events: none; z-index: 10000;
-  transform: translate(-50%, -50%); opacity: 0;
-  transition: opacity .2s ease, width .2s ease, height .2s ease, background-color .2s ease, border-color .2s ease;
+  width: 34px; height: 34px; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.6);
+  border: 1.5px solid rgba(197,254,50,.0);
+  background: rgba(197,254,50,.0);
+  box-shadow: 0 0 0 rgba(197,254,50,0);
+  opacity: 0;
+  transition: opacity .18s ease, transform .18s ease, width .18s ease, height .18s ease, border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
   will-change: transform;
 }
-.stitch-cursor-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: #c5fe32; box-shadow: 0 0 10px rgba(197,254,50,.9), 0 0 24px rgba(197,254,50,.45);
-}
-.stitch-cursor-ring {
-  width: 38px; height: 38px; border-radius: 50%;
-  border: 1.5px solid rgba(211,187,255,.75);
-  background: rgba(125,57,235,.08);
-  box-shadow: 0 0 18px rgba(125,57,235,.18);
-}
 .stitch-cursor-ring.hover {
-  width: 56px; height: 56px;
+  opacity: 1;
+  width: 46px; height: 46px;
+  transform: translate(-50%, -50%) scale(1);
   border-color: rgba(197,254,50,.85);
-  background: rgba(197,254,50,.06);
+  background: rgba(125,57,235,.10);
+  box-shadow: 0 0 18px rgba(197,254,50,.25), 0 0 32px rgba(125,57,235,.18);
 }
 .stitch-cursor-ring.down {
   width: 28px; height: 28px;
-  background: rgba(197,254,50,.14);
+  border-color: rgba(211,187,255,.9);
+  background: rgba(197,254,50,.12);
 }
-.stitch-cursor-dot.down { width: 6px; height: 6px; }
+.stitch-click-ripple {
+  position: fixed; pointer-events: none; z-index: 10000;
+  width: 14px; height: 14px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(197,254,50,.9);
+  background: rgba(125,57,235,.18);
+  animation: stitchClickRipple .55s ease-out forwards;
+}
+@keyframes stitchClickRipple {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+}
 @media (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .stitch-root, .stitch-root * { cursor: auto !important; }
-  .stitch-cursor-dot, .stitch-cursor-ring { display: none !important; }
+  .stitch-cursor-ring, .stitch-click-ripple { display: none !important; }
 }
 
 /* ---- Ambient moving lights (my stitch screens) ---- */
