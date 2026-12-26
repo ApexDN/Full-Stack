@@ -230,3 +230,28 @@
 
 /* Stop pull-to-reload gap + browser spinner on scroll-up */
 html, body, .stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scroll { overscroll-behavior: none; }
+
+/* Custom branded pull-to-refresh / top loading pill (my screens only) */
+.stitch-pull-loader {
+  position: fixed; top: 12px; left: 50%; z-index: 9998;
+  transform: translate(-50%, -84px);
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 18px 9px 11px; border-radius: 999px;
+  background: #1e1a24; border: 1px solid #4a4455;
+  box-shadow: 0 14px 36px rgba(0,0,0,.5);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease;
+}
+.stitch-pull-loader.visible { opacity: 1; }
+.stitch-pull-loader img { width: 24px; height: 24px; border-radius: 6px; display: block; }
+.stitch-pull-loader .pull-ring {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid #37333d; border-top-color: #c5fe32;
+  animation: stitchPullSpin .7s linear infinite;
+}
+.stitch-pull-loader.refreshing .pull-ring { animation-duration: .4s; border-top-color: #d3bbff; }
+.stitch-pull-loader .pull-text { color: #e8dfEE; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@keyframes stitchPullSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .stitch-pull-loader .pull-ring { animation: none; }
+}

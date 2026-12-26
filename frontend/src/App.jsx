@@ -37,10 +37,115 @@ function ScrollTopOnNav() {
   return null;
 }
 
+// Custom branded pull-to-refresh pill — replaces the browser's native
+// pull-to-reload spinner on Dulan's screens (home/auth/console/tasks).
+function TopPullLoader() {
+  const { pathname } = useLocation();
+  const pillRef = React.useRef(null);
+  const [visible, setVisible] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const firstNavRef = React.useRef(true);
+
+  const mine = MY_ROUTE.test(pathname);
+
+  // Show the pill briefly on in-app navigation (not on first load — the
+  // full-screen branded loader covers initial reloads).
+  React.useEffect(() => {
+    if (!mine) return undefined;
+    if (firstNavRef.current) { firstNavRef.current = false; return undefined; }
+    setRefreshing(true);
+    const t = setTimeout(() => setRefreshing(false), 550);
+    return () => clearTimeout(t);
+  }, [pathname, mine]);
+
+  React.useEffect(() => {
+    if (!mine) return undefined;
+    const getScroller = () => document.querySelector('.stitch-main, .home-main-scroll, .stitch-root');
+    let startY = null;
+    let pull = 0;
+    let wheelTimer = null;
+
+    const render = () => {
+      const el = pillRef.current;
+      if (!el) return;
+      const capped = Math.min(pull, 90);
+      el.style.transform = `translate(-50%, ${-84 + capped}px)`;
+    };
+    const triggerReload = () => {
+      setRefreshing(true);
+      setVisible(true);
+      setTimeout(() => window.location.reload(), 450);
+    };
+    const onTouchStart = (e) => {
+      const sc = getScroller();
+      if (sc && sc.scrollTop <= 0) startY = e.touches[0].clientY;
+    };
+    const onTouchMove = (e) => {
+      const sc = getScroller();
+      if (startY == null || !sc || sc.scrollTop > 0) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0) {
+        e.preventDefault();
+        pull = dy;
+        setVisible(true);
+        render();
+      }
+    };
+    const onTouchEnd = () => {
+      if (pull > 70) { triggerReload(); return; }
+      pull = 0; startY = null; setVisible(false);
+      if (pillRef.current) pillRef.current.style.transform = 'translate(-50%, -84px)';
+    };
+    const onWheel = (e) => {
+      const sc = getScroller();
+      if (!sc || sc.scrollTop > 0 || e.deltaY >= 0) return;
+      pull = Math.min(pull + (-e.deltaY) * 0.35, 110);
+      setVisible(true);
+      render();
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        if (pull > 70) triggerReload();
+        else { pull = 0; setVisible(false); if (pillRef.current) pillRef.current.style.transform = 'translate(-50%, -84px)'; }
+      }, 220);
+    };
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('wheel', onWheel);
+      clearTimeout(wheelTimer);
+    };
+  }, [mine]);
+
+  React.useEffect(() => { render2(); }, [visible, refreshing]);
+  function render2() {
+    const el = pillRef.current;
+    if (!el) return;
+    if (refreshing) el.style.transform = 'translate(-50%, 0px)';
+    else if (!visible) el.style.transform = 'translate(-50%, -84px)';
+  }
+
+  if (!mine) return null;
+  const show = visible || refreshing;
+  return (
+    <div ref={pillRef} className={`stitch-pull-loader${show ? ' visible' : ''}${refreshing ? ' refreshing' : ''}`} aria-hidden="true">
+      <img src="/stitch/login/logo.png" alt="" />
+      <span className="pull-ring"></span>
+      <span className="pull-text">{refreshing ? 'Refreshing…' : 'Pull to refresh'}</span>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <ScrollTopOnNav />
+      <TopPullLoader />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
