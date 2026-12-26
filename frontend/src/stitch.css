@@ -264,14 +264,14 @@ html, body, .stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scr
   filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
   transition: filter .15s ease, opacity .12s ease;
 }
-.stitch-cursor-arrow svg { display: block; width: 22px; height: 28px; }
-.stitch-cursor-arrow .cursor-fill { fill: #f4efff; }
-.stitch-cursor-arrow .cursor-outline { fill: #100d16; }
+.stitch-cursor-arrow svg { display: block; width: 14px; height: 20px; }
+.stitch-cursor-arrow .cursor-fill { fill: #1a1a1a; }
+.stitch-cursor-arrow .cursor-outline { fill: #ffffff; }
 .stitch-cursor-arrow.hover {
   filter: drop-shadow(0 0 2px rgba(197,254,50,.95)) drop-shadow(0 0 8px rgba(197,254,50,.75)) drop-shadow(0 0 16px rgba(125,57,235,.45));
 }
-.stitch-cursor-arrow.hover .cursor-fill { fill: #eaffb3; }
-.stitch-cursor-arrow.hover .cursor-outline { fill: #7d39eb; }
+.stitch-cursor-arrow.hover .cursor-fill { fill: #111111; }
+.stitch-cursor-arrow.hover .cursor-outline { fill: #c5fe32; }
 .stitch-cursor-arrow.down { filter: drop-shadow(0 0 2px rgba(197,254,50,1)) drop-shadow(0 0 10px rgba(197,254,50,.9)); transform-origin: 0 0; }
 .stitch-cursor-arrow.down svg { transform: scale(.88); }
 .stitch-click-ripple {
