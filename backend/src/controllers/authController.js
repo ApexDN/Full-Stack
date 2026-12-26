@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { User } from '../models/User.js';
 import { signToken } from '../services/tokenService.js';
 import { ok, fail } from '../utils/response.js';
-import { sendMail } from '../services/mailService.js';
+import { sendMail, buildBrandedEmail } from '../services/mailService.js';
 
 const RESET_MINUTES = 30;
 
@@ -65,7 +65,14 @@ export async function forgotPassword(req, res) {
       to: user.email,
       subject: 'Reset your EventFlow password',
       text: `We received a request to reset your EventFlow password.\n\nReset link (valid for ${RESET_MINUTES} minutes):\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
-      html: `<p>We received a request to reset your EventFlow password.</p><p><a href="${resetUrl}">Reset your password</a> (valid for ${RESET_MINUTES} minutes)</p><p>If you did not request this, you can ignore this email.</p>`
+      html: buildBrandedEmail({
+        title: 'Reset your password',
+        intro: 'We received a request to reset your EventFlow password. Use the button below to choose a new password — the link is valid for 30 minutes.',
+        details: [{ label: 'Account email', value: user.email }],
+        ctaLabel: 'Reset your password',
+        ctaUrl: resetUrl,
+        footerNote: 'If you did not request this, you can ignore this email — your password will not change.'
+      })
     });
 
     return ok(res, null, generic);

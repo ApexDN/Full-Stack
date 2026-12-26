@@ -1,7 +1,7 @@
 import { StageCue } from '../models/StageCue.js';
 import { ok, fail } from '../utils/response.js';
 import { emitDomain } from '../services/eventBus.js';
-import { sendMail } from '../services/mailService.js';
+import { sendMail, buildBrandedEmail, formatEmailDateTime } from '../services/mailService.js';
 
 const list = async (req, res) => {
   try {
@@ -68,10 +68,23 @@ const sendReminderNow = async (req, res) => {
     const cue = await StageCue.findOne({ _id: req.params.id, eventId: req.params.eventId });
     if (!cue) return fail(res, 'Stage cue not found', 404);
     if (!cue.performerEmail) return fail(res, 'Cue has no performer email', 400);
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
     const r = await sendMail({
       to: cue.performerEmail,
       subject: `Stage cue: "${cue.title}" starts soon`,
-      text: `Hello ${cue.performerName || 'performer'},\n\nThis is a manual cue reminder from EventFlow EMS. Your act "${cue.title}" is scheduled to start at ${new Date(cue.startTime).toISOString()}. Please be ready.`
+      text: `Hello ${cue.performerName || 'performer'},\n\nThis is a manual cue reminder from EventFlow EMS. Your act "${cue.title}" is scheduled to start at ${new Date(cue.startTime).toISOString()}. Please be ready.`,
+      html: buildBrandedEmail({
+        title: 'Your performance starts soon',
+        intro: `Hello ${cue.performerName || 'performer'}, this is a cue reminder from the stage manager. Please be ready — your act is coming up shortly.`,
+        details: [
+          { label: 'Act', value: cue.title },
+          { label: 'Performer', value: cue.performerName || 'Performer' },
+          { label: 'Start time', value: formatEmailDateTime(cue.startTime) },
+          ...(cue.durationMin ? [{ label: 'Duration', value: `${cue.durationMin} minutes` }] : [])
+        ],
+        ctaLabel: 'Open Live Stage Console',
+        ctaUrl: `${frontendBase}/events/${cue.eventId}/console`,
+      })
     });
     const entry = { type: 'manual', status: r.status === 'sent' ? 'sent' : 'failed' };
     if (r.reason) entry.error = r.reason;
