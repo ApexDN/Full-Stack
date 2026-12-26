@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 // Floor-plan item: { id, type, x, y, w, h, rotation, label, color }
 const layoutItemSchema = new mongoose.Schema(
@@ -29,11 +29,25 @@ const layoutSchema = new mongoose.Schema(
       ref: 'Hotel',
       default: null,
     },
+    hallId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
     name: {
       type: String,
       default: '',
       trim: true,
       maxlength: 150,
+    },
+    canvasWidth: {
+      type: Number,
+      default: 1200,
+      min: 1,
+    },
+    canvasHeight: {
+      type: Number,
+      default: 800,
+      min: 1,
     },
     items: {
       type: [layoutItemSchema],

@@ -1,22 +1,19 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import { Layout } from '../models/Layout.js';
 import { Hotel } from '../models/Hotel.js';
 import { eventBus } from '../services/eventBus.js';
 import { isValidEventId } from '../services/eventAccess.js';
+import { validateCanvasDimension } from '../services/layoutValidation.js';
 import { ok, fail } from '../utils/response.js';
 
-const ALLOWED_FIELDS = ['venueId', 'name', 'items'];
+const ALLOWED_FIELDS = ['venueId', 'hallId', 'name', 'canvasWidth', 'canvasHeight', 'items'];
 const MAX_ITEMS = 500;
-const NUMERIC_FIELDS = ['x', 'y', 'w', 'h'];
 
 function bad(message, status = 400) {
   const error = new Error(message);
   error.status = status;
   throw error;
 }
-
-const isFiniteNumber = (value) =>
-  typeof value === 'number' && Number.isFinite(value);
 
 function validateItem(item, index) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
@@ -28,8 +25,8 @@ function validateItem(item, index) {
   if (typeof item.type !== 'string' || !item.type.trim()) {
     bad(`items[${index}].type is required`);
   }
-  for (const field of NUMERIC_FIELDS) {
-    if (!isFiniteNumber(item[field])) {
+  for (const field of ['x', 'y', 'w', 'h']) {
+    if (typeof item[field] !== 'number' || !Number.isFinite(item[field])) {
       bad(`items[${index}].${field} must be a finite number`);
     }
   }
@@ -37,7 +34,7 @@ function validateItem(item, index) {
     bad(`items[${index}] width and height must be non-negative`);
   }
   const rotation = item.rotation === undefined ? 0 : item.rotation;
-  if (!isFiniteNumber(rotation)) {
+  if (typeof rotation !== 'number' || !Number.isFinite(rotation)) {
     bad(`items[${index}].rotation must be a finite number`);
   }
   for (const field of ['label', 'color']) {
@@ -77,6 +74,13 @@ async function layoutChanges(body, event) {
     changes.name = body.name.trim();
   }
 
+  if (body.canvasWidth !== undefined) {
+    changes.canvasWidth = validateCanvasDimension(body.canvasWidth, 'canvasWidth');
+  }
+  if (body.canvasHeight !== undefined) {
+    changes.canvasHeight = validateCanvasDimension(body.canvasHeight, 'canvasHeight');
+  }
+
   if (body.items !== undefined) {
     if (!Array.isArray(body.items)) bad('items must be an array');
     if (body.items.length > MAX_ITEMS) {
@@ -85,28 +89,51 @@ async function layoutChanges(body, event) {
     changes.items = body.items.map(validateItem);
   }
 
+  const eventVenueId = event.venueId ? String(event.venueId) : null;
+
   if (body.venueId !== undefined) {
     if (body.venueId !== null && !isValidEventId(body.venueId)) {
       bad('venueId must be a valid ObjectId');
     }
-    changes.venueId = body.venueId;
-  }
-
-  const eventVenueId = event.venueId ? String(event.venueId) : null;
-  const venueId = changes.venueId !== undefined
-    ? (changes.venueId ? String(changes.venueId) : null)
-    : eventVenueId;
-
-  if (eventVenueId) {
-    if (venueId && venueId !== eventVenueId) {
+    const venueId = body.venueId ? String(body.venueId) : null;
+    if (eventVenueId && venueId && venueId !== eventVenueId) {
       bad('Layout venue must match the event venue');
     }
-  } else if (venueId && !(await Hotel.exists({ _id: venueId }))) {
-    bad('Selected venue does not exist');
+    if (!eventVenueId && venueId && !(await Hotel.exists({ _id: venueId }))) {
+      bad('Selected venue does not exist');
+    }
+    changes.venueId = body.venueId;
+  } else if (eventVenueId) {
+    changes.venueId = eventVenueId;
   }
 
-  if (changes.venueId === undefined && eventVenueId) {
-    changes.venueId = eventVenueId;
+  if (body.hallId !== undefined) {
+    const hallId = body.hallId;
+    if (hallId !== null && !isValidEventId(hallId)) {
+      bad('hallId must be a valid ObjectId');
+    }
+    if (hallId === null) {
+      changes.hallId = null;
+    } else {
+      // Validate that the hall belongs to the event's hotel / layout venue.
+      const hotelId = changes.venueId !== undefined
+        ? (changes.venueId ? String(changes.venueId) : null)
+        : eventVenueId;
+
+      if (!hotelId) {
+        bad('A hall can only be selected for a hotel event');
+      }
+      if (event.hallId && String(event.hallId) !== String(hallId)) {
+        bad('Layout hall must match the event hall');
+      }
+      const hotel = await Hotel.findById(hotelId).select('halls');
+      if (!hotel || !hotel.halls.id(String(hallId))) {
+        bad('Selected hall does not belong to the event hotel');
+      }
+      changes.hallId = hallId;
+    }
+  } else if (event.hallId) {
+    changes.hallId = event.hallId;
   }
 
   return changes;
@@ -136,6 +163,11 @@ const getOne = handle(async (req, res) => {
   const layout = await Layout.findOne({ _id: req.params.id, eventId: req.params.eventId });
   if (!layout) return fail(res, 'Layout not found', 404);
   return ok(res, layout, 'Layout retrieved');
+});
+
+const getCurrent = handle(async (req, res) => {
+  const layout = await Layout.findOne({ eventId: req.params.eventId }).sort({ createdAt: -1 });
+  return ok(res, layout || null, layout ? 'Event layout retrieved' : 'No event layout saved yet');
 });
 
 const create = handle(async (req, res) => {
@@ -209,7 +241,10 @@ const send = handle(async (req, res) => {
       _id: layout._id.toString(),
       eventId: req.params.eventId,
       venueId,
+      hallId: layout.hallId ? String(layout.hallId) : null,
       name: layout.name,
+      canvasWidth: layout.canvasWidth,
+      canvasHeight: layout.canvasHeight,
       items: layout.items,
       status: layout.status,
       sentAt: layout.sentAt,
@@ -224,4 +259,4 @@ const send = handle(async (req, res) => {
   return ok(res, layout, 'Layout sent to hotel');
 });
 
-export const layoutController = { list, getOne, create, update, remove, send };
+export const layoutController = { list, getOne, getCurrent, create, update, remove, send };

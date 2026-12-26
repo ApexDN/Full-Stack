@@ -1,0 +1,15 @@
+# Production/host override — use together with the base compose file:
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml up -d --build
+# Only Caddy (80/443) is public. Backend/frontend/mongo stay on the
+# internal Docker network.
+services:
+  mongodb:
+    ports: !override []
+  backend:
+    ports: !override []
+  frontend:
+    ports: !override []
+  caddy:
+    ports:
+      - "80:80"
+      - "443:443"
