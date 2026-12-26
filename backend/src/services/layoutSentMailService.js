@@ -45,7 +45,8 @@ export async function notifyHotelAdminsOfLayout(payload = {}) {
       { label: 'Layout items', value: String(itemCount) }
     ],
     ctaLabel: 'Open Hotel Dashboard',
-    ctaUrl: link
+    ctaUrl: link,
+    logoUrl: `${frontendUrl()}/stitch/login/logo.png`
   });
 
   const results = [];

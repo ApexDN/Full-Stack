@@ -83,7 +83,8 @@ const sendReminderNow = async (req, res) => {
           ...(cue.durationMin ? [{ label: 'Duration', value: `${cue.durationMin} minutes` }] : [])
         ],
         ctaLabel: 'Open Live Stage Console',
-        ctaUrl: `${frontendBase}/events/${cue.eventId}/console`
+        ctaUrl: `${frontendBase}/events/${cue.eventId}/console`,
+        logoUrl: `${frontendBase}/stitch/login/logo.png`
       })
     });
     const entry = { type: 'manual', status: r.status === 'sent' ? 'sent' : 'failed' };

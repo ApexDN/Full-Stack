@@ -71,6 +71,7 @@ export async function forgotPassword(req, res) {
         details: [{ label: 'Account email', value: user.email }],
         ctaLabel: 'Reset your password',
         ctaUrl: resetUrl,
+        logoUrl: `${base}/stitch/login/logo.png`,
         footerNote: 'If you did not request this, you can ignore this email — your password will not change.'
       })
     });

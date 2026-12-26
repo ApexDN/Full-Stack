@@ -57,7 +57,8 @@ export async function runCueReminders(nowOverride = null) {
           intro: `Hello ${cue.performerName || 'performer'}, this is your automatic 30-minute reminder. Please be backstage and ready shortly before your act begins.`,
           details: cueDetails(cue),
           ctaLabel: 'Open Live Stage Console',
-          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`
+          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
+          logoUrl: `${frontendBase()}/stitch/login/logo.png`
         })
       });
       cue.reminder30SentAt = new Date();
@@ -77,7 +78,8 @@ export async function runCueReminders(nowOverride = null) {
           intro: `Hello ${cue.performerName || 'performer'}, please be ready now. Your act "${cue.title}" starts in 10 minutes.`,
           details: cueDetails(cue),
           ctaLabel: 'Open Live Stage Console',
-          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`
+          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
+          logoUrl: `${frontendBase()}/stitch/login/logo.png`
         })
       });
       cue.reminder10SentAt = new Date();

@@ -49,9 +49,12 @@ describe('Resend API mail provider', () => {
       intro: 'Hello Singer, please be ready.',
       details: [{ label: 'Act', value: 'Opening <Band>' }, { label: 'Start time', value: '26 Dec 2026, 13:30' }],
       ctaLabel: 'Open Live Stage Console',
-      ctaUrl: 'https://example.com/events/1/console'
+      ctaUrl: 'https://example.com/events/1/console',
+      logoUrl: 'https://example.com/stitch/login/logo.png'
     });
-    expect(html).toContain('EventFlow');
+    expect(html).toContain('Marquee');
+    expect(html).toContain('https://example.com/stitch/login/logo.png');
+    expect(html).not.toContain('Secure Role-Based Access');
     expect(html).toContain('Your performance starts in 30 minutes');
     expect(html).toContain('Opening &lt;Band&gt;');
     expect(html).toContain('https://example.com/events/1/console');
