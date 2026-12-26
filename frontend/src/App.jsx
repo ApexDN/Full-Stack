@@ -15,7 +15,8 @@ import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
 import FloorPlanner from './pages/FloorPlanner.jsx';
 import { getUser } from './auth.js';
-
+import EventWizard from './pages/events/EventWizard.jsx';
+import EventCalendar from './pages/events/EventCalendar.jsx';
 function Home() {
   const user = getUser();
   return (
@@ -75,6 +76,11 @@ export default function App() {
         <Route path="/events/:eventId/bookings" element={<PerformerBookings />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
+<<<<<<< HEAD
+        <Route path="/events/new" element={<EventWizard />} />
+        <Route path="/events/:eventId/edit" element={<EventWizard />} />
+        <Route path="/calendar" element={<EventCalendar />} />
+=======
         <Route
           path="/hotels/:hotelId/halls/:hallId/layout"
           element={<FloorPlanner mode="hotel" />}
@@ -83,7 +89,9 @@ export default function App() {
           path="/events/:eventId/floor-plan"
           element={<FloorPlanner mode="event" />}
         />
+>>>>>>> origin/main
       </Routes>
+
     </BrowserRouter>
   );
 }
