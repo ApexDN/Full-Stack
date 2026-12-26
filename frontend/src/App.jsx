@@ -13,7 +13,7 @@ import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
 import { getUser } from './auth.js';
 import EventWizard from './pages/events/EventWizard.jsx';
-
+import EventCalendar from './pages/events/EventCalendar.jsx';
 function Home() {
   const user = getUser();
   return (
@@ -72,8 +72,8 @@ export default function App() {
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/events/new" element={<EventWizard />} />
-<Route path="/events/:eventId/edit" element={<EventWizard />} />
-
+        <Route path="/events/:eventId/edit" element={<EventWizard />} />
+        <Route path="/calendar" element={<EventCalendar />} />
       </Routes>
 
     </BrowserRouter>
