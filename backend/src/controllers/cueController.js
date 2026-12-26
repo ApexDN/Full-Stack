@@ -84,7 +84,6 @@ const sendReminderNow = async (req, res) => {
         ],
         ctaLabel: 'Open Live Stage Console',
         ctaUrl: `${frontendBase}/events/${cue.eventId}/console`,
-        logoUrl: `${frontendBase}/stitch/login/logo.png`
       })
     });
     const entry = { type: 'manual', status: r.status === 'sent' ? 'sent' : 'failed' };

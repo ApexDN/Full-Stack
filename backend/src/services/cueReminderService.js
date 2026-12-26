@@ -58,7 +58,6 @@ export async function runCueReminders(nowOverride = null) {
           details: cueDetails(cue),
           ctaLabel: 'Open Live Stage Console',
           ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
-          logoUrl: `${frontendBase()}/stitch/login/logo.png`
         })
       });
       cue.reminder30SentAt = new Date();
@@ -79,7 +78,6 @@ export async function runCueReminders(nowOverride = null) {
           details: cueDetails(cue),
           ctaLabel: 'Open Live Stage Console',
           ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
-          logoUrl: `${frontendBase()}/stitch/login/logo.png`
         })
       });
       cue.reminder10SentAt = new Date();
