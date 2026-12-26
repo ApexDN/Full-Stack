@@ -8,8 +8,39 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Hanken+Grotesk:wght@400;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
     <title>EventFlow EMS</title>
+    <style>
+      html, body { background: #100d16; margin: 0; }
+      body { overscroll-behavior: none; }
+      #initial-loader {
+        position: fixed; inset: 0; z-index: 9999; display: none;
+        align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+        background: #100d16; transition: opacity .3s ease-out;
+      }
+      #initial-loader.done { opacity: 0; pointer-events: none; }
+      #initial-loader img { width: 56px; height: 56px; border-radius: 10px; animation: loaderPulse 1.2s ease-in-out infinite; }
+      #initial-loader .loader-word { color: #e8dfEE; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; letter-spacing: .2px; animation: loaderPulse 1.2s ease-in-out infinite; }
+      #initial-loader .loader-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #37333d; border-top-color: #c5fe32; animation: loaderSpin .8s linear infinite; }
+      @keyframes loaderPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.94); } }
+      @keyframes loaderSpin { to { transform: rotate(360deg); } }
+    </style>
+    <script>
+      // Show the branded loader only on Dulan's screens (home/auth/console/tasks).
+      (function () {
+        var p = window.location.pathname;
+        var mine = p === '/' || /^\/(login|register|forgot-password|reset-password|console|tasks)(\/|$)/.test(p) || /^\/events\/[^/]+\/(console|tasks)(\/|$)/.test(p);
+        if (mine) document.addEventListener('DOMContentLoaded', function () {
+          var el = document.getElementById('initial-loader');
+          if (el) el.style.display = 'flex';
+        });
+      })();
+    </script>
   </head>
   <body>
+    <div id="initial-loader" aria-hidden="true">
+      <img src="/stitch/login/logo.png" alt="" />
+      <div class="loader-word">Marquee</div>
+      <div class="loader-ring"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

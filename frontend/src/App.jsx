@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
@@ -23,9 +23,24 @@ function Home() {
   return <HomeDashboard />;
 }
 
+// Smooth scroll-to-top on navigation/reload — only for Dulan's screens
+// (home/auth/console/tasks); other screens keep their own scroll behaviour.
+const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|events\/[^/]+\/(console|tasks)(\/|$))/;
+function ScrollTopOnNav() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!MY_ROUTE.test(pathname)) return;
+    const scroller = document.querySelector('.stitch-main, .home-main-scroll, .stitch-root');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollTopOnNav />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />

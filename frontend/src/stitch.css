@@ -170,3 +170,12 @@
 .stitch-root .stitch-banner { margin-bottom:16px; background:#1E1A24; border:1px solid #4A4455; border-radius:8px; padding:14px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; }
 .stitch-root .stitch-banner.warn { border-color:#7A5A1A; }
 .stitch-root .stitch-alert-error { background:rgba(186,26,26,.18); border:1px solid #BA1A1A; color:#FFB4AB; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+
+/* Entry + scroll animation (my screens: stitch-root pages) */
+@keyframes stitchPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stitch-root { animation: stitchPageIn 220ms ease-out both; }
+.stitch-root .stitch-main { scroll-behavior: smooth; }
+.stitch-root .home-main-scroll { scroll-behavior: smooth; }

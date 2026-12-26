@@ -235,7 +235,7 @@ export default function HomeDashboard() {
           </div>
         </aside>
 
-        <div className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto">
+        <div className="home-main-scroll flex-1 min-w-0 flex flex-col h-screen overflow-y-auto">
           <header className="sticky top-0 z-20 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-6 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-dark-on-surface-variant">
               <span data-design-text-token="body-sm" className="font-body text-body-sm">Organizer</span>
