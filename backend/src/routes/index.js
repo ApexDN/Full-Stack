@@ -3,6 +3,7 @@ import authRoutes from './authRoutes.js';
 import cueRoutes from './cueRoutes.js';
 import eventExtrasRoutes from './eventExtrasRoutes.js';
 import hotelRoutes from './hotelRoutes.js';
+import hallBookingRoutes from './hallBookingRoutes.js';
 import menuRoutes from './menuRoutes.js';
 import hallLayoutRoutes from './hallLayoutRoutes.js';
 import hotelDashboardRoutes from './hotelDashboardRoutes.js';
@@ -26,9 +27,12 @@ import checkinRoutes from './checkinRoutes.js';
 
 // ObjectId constraint prevents static routes like /events/calendar or
 // /events/:id/publish (Yenara) from being swallowed by the generic mounts below.
+import reportRoutes from './reportRoutes.js';
+
 const ID = ':eventId([0-9a-fA-F]{24})';
 
 const router = Router();
+router.use('/hotels/:hotelId([0-9a-fA-F]{24})/hall-bookings', hallBookingRoutes); // Sandeka
 router.use('/auth', authRoutes);
 router.use('/notifications', notificationRoutes); // Amasha
 router.use('/hotels', hotelRoutes);
@@ -53,6 +57,7 @@ router.use(`/events/${ID}/cues`, cueRoutes);        // Dulan
 router.use(`/events/${ID}/expenses`, expenseRoutes); // Amasha
 router.use(`/events/${ID}/suppliers`, supplierRoutes); // Amasha
 router.use(`/events/${ID}/ticket-tiers`, ticketTierRoutes); // Udara
+router.use(`/events/${ID}/report`, reportRoutes); // Sandeka
 router.use(`/events/${ID}/ticket-summary`, ticketSummaryRoutes); // Udara
 router.use(`/events/${ID}`, financeRoutes); // Amasha
 router.use(`/events/${ID}`, eventExtrasRoutes);     // Dulan (requirements/tasks/templates/notepad)

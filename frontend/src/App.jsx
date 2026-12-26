@@ -18,6 +18,13 @@ import MyTickets from './pages/MyTickets.jsx';
 import BuyTickets from './pages/BuyTickets.jsx';
 import GateCheckin from './pages/GateCheckin.jsx';
 import HomeDashboard from './pages/HomeDashboard.jsx';
+import HotelAdminDashboard from './HotelAdminDashboard.jsx';
+import HotelManagement from './pages/HotelManagement.jsx';
+import MenuManagement from './pages/MenuManagement.jsx';
+import EventReport from './pages/EventReport.jsx';
+
+// Tailwind utilities only apply inside .stitch-root (see tailwind.config.js)
+const hotelUi = (page) => <div className="stitch-root hotel-ui">{page}</div>;
 
 function Home() {
   return <HomeDashboard />;
@@ -57,6 +64,10 @@ export default function App() {
           path="/events/:eventId/floor-plan"
           element={<FloorPlanner mode="event" />}
         />
+        <Route path="/events/:eventId/report" element={hotelUi(<EventReport />)} />
+        <Route path="/hotel-admin" element={hotelUi(<HotelAdminDashboard />)} />
+        <Route path="/hotel-admin/hotel" element={hotelUi(<HotelManagement />)} />
+        <Route path="/hotel-admin/menus" element={hotelUi(<MenuManagement />)} />
       </Routes>
     </BrowserRouter>
   );

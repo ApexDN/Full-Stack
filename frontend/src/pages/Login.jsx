@@ -38,7 +38,7 @@ export default function Login() {
       localStorage.setItem('user', JSON.stringify(body.data.user));
       window.dispatchEvent(new Event('auth-changed'));
       setUser(body.data.user);
-      navigate('/console');
+      navigate(body.data.user.role === 'hotel_admin' ? '/hotel-admin' : '/console');
     } catch (err) {
       setError(err.message);
     } finally {
