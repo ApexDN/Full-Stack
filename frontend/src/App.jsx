@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
@@ -17,43 +17,10 @@ import FloorPlanner from './pages/FloorPlanner.jsx';
 import MyTickets from './pages/MyTickets.jsx';
 import BuyTickets from './pages/BuyTickets.jsx';
 import GateCheckin from './pages/GateCheckin.jsx';
-import { getUser } from './auth.js';
+import HomeDashboard from './pages/HomeDashboard.jsx';
 
 function Home() {
-  const user = getUser();
-  return (
-    <main className="page">
-      <section className="hero">
-        <h1>EventFlow EMS</h1>
-        <p>Plan events, run the show live, and track every deliverable in one place.</p>
-        <p style={{ marginTop: 16 }}>
-          {user ? (
-            <Link className="btn" to="/console">Open Live Stage Console</Link>
-          ) : (
-            <>
-              <Link className="btn" to="/login">Login</Link>{' '}
-              <Link className="btn btn-secondary" to="/register">Create account</Link>
-            </>
-          )}
-        </p>
-      </section>
-
-      <section className="quick-links">
-        <Link className="quick-link" to="/console">
-          <strong>Live Stage Console</strong>
-          <span>Event-day run sheet with live cue countdowns and 30/10-minute performer reminders.</span>
-        </Link>
-        <Link className="quick-link" to="/tasks">
-          <strong>Tasks &amp; Templates</strong>
-          <span>Track deliverables, requirements, reusable templates, and internal notes per event.</span>
-        </Link>
-        <Link className="quick-link" to="/performers">
-          <strong>Performers</strong>
-          <span>Browse the performer catalogue, set availability, and get smart suggestions for your event.</span>
-        </Link>
-      </section>
-    </main>
-  );
+  return <HomeDashboard />;
 }
 
 export default function App() {
