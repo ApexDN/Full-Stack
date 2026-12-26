@@ -4,6 +4,7 @@ import { TicketTier } from '../models/TicketTier.js';
 import { Order } from '../models/Order.js';
 import { Ticket } from '../models/Ticket.js';
 import { ok, fail } from '../utils/response.js';
+import { eventBus } from '../services/eventBus.js';
 
 // Short readable ticket code, e.g. "3F9A1-C07BE"
 const makeCode = () => {
@@ -73,6 +74,15 @@ export async function checkout(req, res) {
         code: makeCode(), holderName: attendee.name
       }))
     );
+
+        // Tell connected dashboards that sales changed (live update)
+    eventBus.emit('ticket.updated', {
+      eventId: String(eventId),
+      tierId: String(tier._id),
+      action: 'sold',
+      quantity,
+      sold: updated.sold
+    });
 
     return ok(res, { order, tickets }, 'Checkout complete', 201);
   } catch (err) {

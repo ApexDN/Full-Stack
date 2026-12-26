@@ -1,6 +1,7 @@
 import { Ticket } from '../models/Ticket.js';
 import { verifyQrPayload } from '../services/qrService.js';
 import { ok, fail } from '../utils/response.js';
+import { eventBus } from '../services/eventBus.js';
 
 // POST /api/checkin/verify  body: { eventId, qr } or { eventId, code }
 export async function verifyCheckin(req, res) {
@@ -36,6 +37,13 @@ export async function verifyCheckin(req, res) {
       const when = ticket.checkedInAt ? ticket.checkedInAt.toLocaleString() : 'just now';
       return fail(res, `Already checked in at ${when}`, 409);
     }
+
+        // Tell connected dashboards a guest just entered (live update)
+    eventBus.emit('ticket.updated', {
+      eventId: String(eventId),
+      action: 'checked_in',
+      code: updated.code
+    });
 
     return ok(res, {
       code: updated.code,
