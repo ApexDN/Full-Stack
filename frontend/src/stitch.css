@@ -64,8 +64,8 @@
 
 /* Exact-match shell overrides for LiveConsole/TasksTemplates (keep logic, fix visuals) */
 .stitch-root.stitch-shell {
-  position: fixed; inset: 0; overflow-y: auto; z-index: 40;
-  display: flex; min-height: 100vh;
+  position: fixed; inset: 0; overflow: hidden; z-index: 40;
+  display: flex; height: 100dvh;
   background-color: #100D16;
   background-image:
     radial-gradient(ellipse 68% 58% at 12% 16%, rgba(125, 57, 235, 0.34) 0%, rgba(125, 57, 235, 0.10) 42%, transparent 72%),
@@ -74,7 +74,8 @@
   color: #E8DFEE;
   font-family: "Hanken Grotesk", sans-serif;
 }
-.stitch-root .stitch-sidebar { width: 260px; min-width: 260px; background: #100D16; border-right: 1px solid #4A4455; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+.stitch-root .stitch-sidebar { width: 260px; min-width: 260px; height: 100dvh; position: sticky; top: 0; overflow-y: auto; flex-shrink: 0; background: #100D16; border-right: 1px solid #4A4455; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+.stitch-root .stitch-main { height: 100dvh; overflow-y: auto; min-width: 0; flex: 1; }
 .stitch-root .stitch-brand-lockup { display:flex; align-items:center; gap:10px; padding:8px 8px 18px; border-bottom:1px solid #4A4455; margin-bottom:18px; color:#E8DFEE; text-decoration:none; }
 .stitch-root .stitch-brand-logo { width:36px; height:36px; object-fit:contain; }
 .stitch-root .stitch-brand-name { font-family:"Outfit",sans-serif; font-size:22px; line-height:28px; font-weight:600; color:#E8DFEE; }

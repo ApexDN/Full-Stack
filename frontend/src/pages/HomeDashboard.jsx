@@ -184,8 +184,8 @@ export default function HomeDashboard() {
 
   return (
     <div className="stitch-root">
-      <div className="min-h-screen flex bg-dark-surface ems-shade-bg text-dark-on-surface font-body antialiased">
-        <aside className="w-60 shrink-0 min-h-screen bg-dark-surface-container-lowest border-r border-dark-outline-variant flex-col justify-between p-4 hidden lg:flex" style={{ display: 'flex' }}>
+      <div className="h-screen flex overflow-hidden bg-dark-surface ems-shade-bg text-dark-on-surface font-body antialiased">
+        <aside className="w-60 shrink-0 sticky top-0 h-screen overflow-y-auto bg-dark-surface-container-lowest border-r border-dark-outline-variant flex-col justify-between p-4 hidden lg:flex" style={{ display: 'flex' }}>
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between px-2 pt-1">
               <Link to="/" className="flex items-center gap-2.5 text-dark-on-surface" style={{ textDecoration: 'none' }}>
@@ -235,7 +235,7 @@ export default function HomeDashboard() {
           </div>
         </aside>
 
-        <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto">
           <header className="sticky top-0 z-20 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-6 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-dark-on-surface-variant">
               <span data-design-text-token="body-sm" className="font-body text-body-sm">Organizer</span>
