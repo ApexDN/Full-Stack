@@ -52,7 +52,9 @@ const escapeHtml = (v) => String(v ?? '')
 
 // Professional branded HTML email (inline styles — email clients strip <style>).
 // Always pair with a plain-text version in sendMail() for clients that block HTML.
-export function buildBrandedEmail({ title, intro, details = [], ctaLabel, ctaUrl, footerNote }) {
+const DEFAULT_LOGO_URL = 'https://raw.githubusercontent.com/ApexDN/Full-Stack/main/frontend/public/stitch/login/logo.png';
+
+export function buildBrandedEmail({ title, intro, details = [], ctaLabel, ctaUrl, footerNote, logoUrl = DEFAULT_LOGO_URL }) {
   const rows = details.map(({ label, value }) => `
     <tr>
       <td style="padding:10px 16px;color:#968ea2;font-size:13px;border-bottom:1px solid #2c2833;">${escapeHtml(label)}</td>
@@ -75,9 +77,7 @@ export function buildBrandedEmail({ title, intro, details = [], ctaLabel, ctaUrl
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#1e1a24;border:1px solid #4a4455;border-radius:8px;overflow:hidden;">
         <tr><td style="padding:28px 32px 8px;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td style="padding-right:12px;vertical-align:middle;">
-              <div style="width:38px;height:38px;border:1px solid #c5fe32;border-radius:8px;color:#c5fe32;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;line-height:38px;text-align:center;">M</div>
-            </td>
+            <td style="padding-right:12px;vertical-align:middle;"><img src="${escapeHtml(logoUrl)}" width="40" height="40" alt="Marquee" style="display:block;border:0;border-radius:8px;"></td>
             <td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:700;color:#e8dfEE;letter-spacing:.2px;">Marquee</td>
           </tr></table>
         </td></tr>

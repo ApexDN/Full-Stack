@@ -52,8 +52,8 @@ describe('Resend API mail provider', () => {
       ctaUrl: 'https://example.com/events/1/console'
     });
     expect(html).toContain('Marquee');
-    expect(html).toContain('>M</div>');
-    expect(html).not.toContain('<img');
+    expect(html).toContain('<img');
+    expect(html).toContain('raw.githubusercontent.com/ApexDN/Full-Stack/main/frontend/public/stitch/login/logo.png');
     expect(html).not.toContain('Secure Role-Based Access');
     expect(html).toContain('Your performance starts in 30 minutes');
     expect(html).toContain('Opening &lt;Band&gt;');
