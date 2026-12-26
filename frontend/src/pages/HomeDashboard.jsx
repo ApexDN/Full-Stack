@@ -32,6 +32,24 @@ function statusBadge(e) {
   return { label: 'In Preparation', cls: 'bg-warning-container text-on-warning-container' };
 }
 
+function useCountUp(target, duration = 900) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!target) { setValue(0); return undefined; }
+    let raf;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return value;
+}
+
 async function getJson(path) {
   const res = await fetch(`${API_URL}${path}`, { headers: authHeaders() });
   const body = await res.json().catch(() => ({}));
@@ -136,6 +154,11 @@ export default function HomeDashboard() {
     const venueCount = new Set(events.map((e) => idOf(e.venueId)).filter(Boolean)).size;
     return { sold, capacity, revenue, pendingCount: pending.length, dueToday, liveThisWeek, prep, venueCount };
   }, [events, summaries, allTasks]);
+
+  const animUpcoming = useCountUp(events.length);
+  const animSold = useCountUp(totals.sold);
+  const animRevenue = useCountUp(totals.revenue);
+  const animPending = useCountUp(totals.pendingCount);
 
   const pendingTasks = useMemo(() => allTasks
     .filter((t) => t.status !== 'Completed')
@@ -274,13 +297,13 @@ export default function HomeDashboard() {
               </div>
             </div>
 
-            <section aria-label="Key metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+            <section aria-label="Key metrics" className="anim-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
               <article className="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-lg p-5 flex flex-col gap-2 h-full">
                 <header className="flex items-center justify-between gap-2">
                   <h2 data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface-variant" style={{ margin: 0 }}>Upcoming Events</h2>
                   <span className="material-symbols-outlined text-dark-primary text-[20px]">event</span>
                 </header>
-                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{loading ? '—' : events.length}</p>
+                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{loading ? '—' : animUpcoming}</p>
                 <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-on-surface-variant" style={{ margin: 0 }}>{totals.liveThisWeek} live this week · {totals.prep} in prep</p>
               </article>
               <article className="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-lg p-5 flex flex-col gap-2 h-full">
@@ -288,7 +311,7 @@ export default function HomeDashboard() {
                   <h2 data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface-variant" style={{ margin: 0 }}>Tickets Sold</h2>
                   <span className="material-symbols-outlined text-dark-primary text-[20px]">confirmation_number</span>
                 </header>
-                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{totals.sold.toLocaleString()}</p>
+                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{animSold.toLocaleString()}</p>
                 <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-secondary" style={{ margin: 0 }}>{totals.capacity ? `${((totals.sold / totals.capacity) * 100).toFixed(1)}% of total capacity` : 'No ticket tiers yet'}</p>
               </article>
               <article className="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-lg p-5 flex flex-col gap-2 h-full">
@@ -296,7 +319,7 @@ export default function HomeDashboard() {
                   <h2 data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface-variant" style={{ margin: 0 }}>Gross Revenue</h2>
                   <span className="material-symbols-outlined text-dark-primary text-[20px]">payments</span>
                 </header>
-                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{money(totals.revenue)}</p>
+                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{money(animRevenue)}</p>
                 <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-secondary" style={{ margin: 0 }}>Across your upcoming events</p>
               </article>
               <article className="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-lg p-5 flex flex-col gap-2 h-full">
@@ -304,13 +327,13 @@ export default function HomeDashboard() {
                   <h2 data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface-variant" style={{ margin: 0 }}>Pending Tasks</h2>
                   <span className="material-symbols-outlined text-dark-tertiary text-[20px]">pending_actions</span>
                 </header>
-                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{totals.pendingCount}</p>
+                <p data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface tabular-nums" style={{ margin: 0 }}>{animPending}</p>
                 <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-tertiary" style={{ margin: 0 }}>{totals.dueToday} due today</p>
               </article>
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 flex flex-col gap-6">
+              <div className="anim-stagger lg:col-span-8 flex flex-col gap-6">
                 <section className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h2 data-design-text-token="title-lg" className="font-body text-title-lg text-dark-on-surface" style={{ margin: 0 }}>Upcoming Events</h2>
@@ -327,6 +350,13 @@ export default function HomeDashboard() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-dark-outline-variant">
+                        {loading ? (
+                          <tr><td colSpan="4" className="px-5 py-4">
+                            <div className="anim-shimmer" style={{ height: 18, marginBottom: 10 }}>Loading events row placeholder text</div>
+                            <div className="anim-shimmer" style={{ height: 18, marginBottom: 10 }}>Loading events row placeholder text</div>
+                            <div className="anim-shimmer" style={{ height: 18 }}>Loading events row placeholder text</div>
+                          </td></tr>
+                        ) : null}
                         {filtered.map((e) => {
                           const v = venueOf(e);
                           const s = summaries[e._id] || {};
@@ -387,7 +417,7 @@ export default function HomeDashboard() {
                 </section>
               </div>
 
-              <div className="lg:col-span-4 flex flex-col gap-6">
+              <div className="anim-stagger lg:col-span-4 flex flex-col gap-6">
                 <section className="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-lg p-5 flex flex-col gap-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

@@ -173,9 +173,57 @@
 
 /* Entry + scroll animation (my screens: stitch-root pages) */
 @keyframes stitchPageIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
-.stitch-root { animation: stitchPageIn 220ms ease-out both; }
+.stitch-root { animation: stitchPageIn 350ms cubic-bezier(.22,1,.36,1) both; }
 .stitch-root .stitch-main { scroll-behavior: smooth; }
 .stitch-root .home-main-scroll { scroll-behavior: smooth; }
+
+/* ---- Pro motion: stagger, micro-interactions, skeleton shimmer ---- */
+@keyframes stitchRise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.anim-stagger > * { animation: stitchRise .5s cubic-bezier(.22,1,.36,1) both; }
+.anim-stagger > *:nth-child(1) { animation-delay: .02s; }
+.anim-stagger > *:nth-child(2) { animation-delay: .08s; }
+.anim-stagger > *:nth-child(3) { animation-delay: .14s; }
+.anim-stagger > *:nth-child(4) { animation-delay: .20s; }
+.anim-stagger > *:nth-child(5) { animation-delay: .26s; }
+.anim-stagger > *:nth-child(6) { animation-delay: .32s; }
+.anim-stagger > *:nth-child(n+7) { animation-delay: .38s; }
+
+.stitch-root aside nav a,
+.stitch-root .stitch-nav-item { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+.stitch-root aside nav a:hover,
+.stitch-root .stitch-nav-item:hover { transform: translateX(3px); }
+
+.stitch-root button { transition: transform .12s ease, opacity .15s ease, background-color .15s ease; }
+.stitch-root button:active:not(:disabled) { transform: scale(.97); }
+
+.stitch-root .stitch-kpi,
+.stitch-root .stitch-card,
+.stitch-root .stitch-panel,
+.stitch-root .stitch-approach-card,
+.stitch-root .stitch-template-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.stitch-root .stitch-kpi:hover,
+.stitch-root .stitch-approach-card:hover,
+.stitch-root .stitch-template-card:hover { transform: translateY(-2px); border-color: #968ea2; }
+
+@keyframes stitchShimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+.anim-shimmer {
+  border-radius: 6px; color: transparent !important; pointer-events: none;
+  background: linear-gradient(90deg, #221e28 25%, #37333d 37%, #221e28 63%);
+  background-size: 800px 100%;
+  animation: stitchShimmer 1.4s ease infinite;
+}
+.anim-shimmer * { visibility: hidden; }
+
+@keyframes stitchNowPulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+.stitch-root .stitch-now-line, .stitch-root .stitch-now-marker { animation: stitchNowPulse 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stitch-root, .anim-stagger > *, .anim-shimmer { animation: none !important; }
+  .stitch-root button, .stitch-root .stitch-nav-item { transition: none !important; }
+}

@@ -406,7 +406,7 @@ export default function TasksTemplates() {
             </div>
           </section>
 
-          <section className="stitch-metrics">
+          <section className="anim-stagger stitch-metrics">
             <article className="stitch-metric">
               <span className="stitch-metric-label">Completion Rate</span>
               <span className="stitch-metric-value" style={{ color: '#c5fe32' }}>{completionRate}%</span>

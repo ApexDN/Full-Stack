@@ -20,8 +20,11 @@
       #initial-loader img { width: 56px; height: 56px; border-radius: 10px; animation: loaderPulse 1.2s ease-in-out infinite; }
       #initial-loader .loader-word { color: #e8dfEE; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 700; letter-spacing: .2px; animation: loaderPulse 1.2s ease-in-out infinite; }
       #initial-loader .loader-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #37333d; border-top-color: #c5fe32; animation: loaderSpin .8s linear infinite; }
-      @keyframes loaderPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.94); } }
+      #initial-loader .loader-bar { width: 180px; height: 4px; border-radius: 999px; background: #2c2833; overflow: hidden; }
+      #initial-loader .loader-bar span { display: block; height: 100%; width: 40%; border-radius: 999px; background: linear-gradient(90deg, #7d39eb, #c5fe32); animation: loaderBar 1.1s ease-in-out infinite; }
+      @keyframes loaderPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .6; transform: scale(.93); } }
       @keyframes loaderSpin { to { transform: rotate(360deg); } }
+      @keyframes loaderBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
     </style>
     <script>
       // Show the branded loader only on Dulan's screens (home/auth/console/tasks).
@@ -39,6 +42,7 @@
     <div id="initial-loader" aria-hidden="true">
       <img src="/stitch/login/logo.png" alt="" />
       <div class="loader-word">Marquee</div>
+      <div class="loader-bar"><span></span></div>
       <div class="loader-ring"></div>
     </div>
     <div id="root"></div>

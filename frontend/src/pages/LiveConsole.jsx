@@ -458,7 +458,7 @@ export default function LiveConsole() {
             </section>
           )}
 
-          <div className="stitch-cols">
+          <div className="anim-stagger stitch-cols">
             <section className="stitch-panel">
               <div className="stitch-cal-head">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
