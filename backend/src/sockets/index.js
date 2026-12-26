@@ -141,6 +141,15 @@ export function initializeSocket(httpServer) {
     emitToRooms(io, rooms, 'booking.updated', normalized);
   });
 
+    // Udara — ticket sales and gate check-ins go to the event room (live counts)
+  eventBus.on('ticket.updated', (payload) => {
+    const normalized = normalizeDomainPayload(payload);
+    const rooms = isValidEventId(normalized.eventId)
+      ? [`event:${normalized.eventId}`]
+      : [];
+    emitToRooms(io, rooms, 'ticket.updated', normalized);
+  });
+
   eventBus.on('notification.new', (payload) => {
     const normalized = normalizeDomainPayload(payload);
 

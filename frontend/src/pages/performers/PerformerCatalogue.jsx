@@ -1,7 +1,8 @@
 // Chamika — Performer catalogue: list, search, add, edit, delete
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { performerApi, CATEGORIES, styles } from '../../api/performerApi.js';
+import { performerApi, CATEGORIES } from '../../api/performerApi.js';
+import PerformerShell, { darkLabel, primaryBtn } from './PerformerShell.jsx';
 
 const EMPTY = {
   name: '', category: 'band', genre: '', description: '', feeMin: '', feeMax: '',
@@ -31,6 +32,8 @@ function toForm(p) {
   return form;
 }
 
+const lkr = (n) => `LKR ${(n || 0).toLocaleString()}`;
+
 export default function PerformerCatalogue() {
   const [performers, setPerformers] = useState([]);
   const [filters, setFilters] = useState({ search: '', category: '' });
@@ -40,11 +43,11 @@ export default function PerformerCatalogue() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function load() {
+  async function load(current = filters) {
     setLoading(true);
     setError('');
     try {
-      setPerformers(await performerApi.list(filters));
+      setPerformers(await performerApi.list(current));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -52,7 +55,8 @@ export default function PerformerCatalogue() {
     }
   }
 
-  useEffect(() => { load(); }, [filters.category]);
+  // Reload when the category pill changes (search runs on submit)
+  useEffect(() => { load(); }, [filters.category]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function startCreate() {
     setForm(EMPTY);
@@ -90,53 +94,95 @@ export default function PerformerCatalogue() {
   }
 
   const field = (key, label, props = {}) => (
-    <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+    <label style={darkLabel}>
       {label}
-      <input style={styles.input} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} {...props} />
+      <input className="stitch-dark-input" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} {...props} />
     </label>
   );
 
-  return (
-    <main style={styles.page}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>Performer Catalogue</h1>
-          <p style={styles.muted}>Browse, add and manage performers for your events.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link to="/performers/suggestions" style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Smart suggestions</Link>
-          <Link to="/bookings" style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Bookings</Link>
-          <button style={styles.button} onClick={startCreate}>+ Add performer</button>
-        </div>
-      </header>
+  const active = performers.filter((p) => p.listingStatus === 'active');
+  const rated = performers.filter((p) => p.rating > 0);
+  const avgRating = rated.length ? (rated.reduce((s, p) => s + p.rating, 0) / rated.length).toFixed(1) : '—';
 
-      <form
-        onSubmit={(e) => { e.preventDefault(); load(); }}
-        style={{ display: 'flex', gap: 8, margin: '12px 0 20px', flexWrap: 'wrap' }}
-      >
+  return (
+    <PerformerShell
+      title="Performer Catalogue"
+      actions={(
+        <>
+          <Link className="stitch-btn-secondary-dark" to="/performers/suggestions">Smart Suggestions</Link>
+          <Link className="stitch-btn-secondary-dark" to="/bookings">Bookings</Link>
+          <button className="stitch-btn-primary" style={primaryBtn} type="button" onClick={startCreate}>Add Performer</button>
+        </>
+      )}
+    >
+      <section className="stitch-tasks-head">
+        <div>
+          <h1 className="stitch-tasks-title">Performer Catalogue</h1>
+          <p className="stitch-tasks-sub">Browse, add and manage performers, their fees and availability.</p>
+        </div>
+        <div className="stitch-pill-row">
+          {['', ...CATEGORIES].map((c) => (
+            <button
+              key={c || 'all'}
+              type="button"
+              className={`stitch-pill-btn${filters.category === c ? ' active' : ''}`}
+              onClick={() => setFilters({ ...filters, category: c })}
+            >
+              {c || 'All'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="stitch-metrics">
+        <article className="stitch-metric">
+          <span className="stitch-metric-label">Performers</span>
+          <span className="stitch-metric-value">{loading ? '…' : performers.length}</span>
+          <span className="stitch-metric-sub">{filters.category ? `in “${filters.category}”` : 'in the catalogue'}</span>
+        </article>
+        <article className="stitch-metric">
+          <span className="stitch-metric-label">Active Listings</span>
+          <span className="stitch-metric-value" style={{ color: '#c5fe32' }}>{active.length}</span>
+          <span className="stitch-metric-sub">{performers.length - active.length} inactive</span>
+        </article>
+        <article className="stitch-metric">
+          <span className="stitch-metric-label">Average Rating</span>
+          <span className="stitch-metric-value">{avgRating}</span>
+          <span className="stitch-metric-sub">out of 5</span>
+        </article>
+        <article className="stitch-metric">
+          <span className="stitch-metric-label">Lowest Starting Fee</span>
+          <span className="stitch-metric-value" style={{ color: '#d3bbff' }}>
+            {performers.length ? lkr(Math.min(...performers.map((p) => p.feeMin || 0))) : '—'}
+          </span>
+          <span className="stitch-metric-sub">across listed performers</span>
+        </article>
+      </section>
+
+      <form className="stitch-pick" onSubmit={(e) => { e.preventDefault(); load(); }}>
         <input
-          style={{ ...styles.input, flex: '1 1 240px' }}
-          placeholder="Search by name"
+          className="stitch-dark-input grow"
+          placeholder="Search performers by name"
           value={filters.search}
           onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+          aria-label="Search performers"
         />
-        <select style={styles.input} value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <button style={styles.secondary} type="submit">Search</button>
+        <button className="stitch-btn-secondary-dark" type="submit">Search</button>
       </form>
 
-      {error && <p style={styles.error}>{error}</p>}
+      {error ? <p className="stitch-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
 
-      {showForm && (
-        <form onSubmit={save} style={{ ...styles.card, marginBottom: 20, display: 'grid', gap: 12 }}>
-          <h2 style={{ margin: 0 }}>{editingId ? 'Edit performer' : 'New performer'}</h2>
+      {showForm ? (
+        <form onSubmit={save} className="stitch-section-panel" style={{ display: 'grid', gap: 14 }}>
+          <div>
+            <h2 className="stitch-section-h">{editingId ? 'Edit performer' : 'New performer'}</h2>
+            <p className="stitch-section-sub" style={{ margin: 0 }}>Fields marked * are required.</p>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             {field('name', 'Name *', { required: true })}
-            <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+            <label style={darkLabel}>
               Category *
-              <select style={styles.input} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              <select className="stitch-dark-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
@@ -149,48 +195,54 @@ export default function PerformerCatalogue() {
             {field('contactPhone', 'Contact phone')}
             {field('imageUrl', 'Image URL')}
             {field('sampleLinks', 'Sample links (comma separated)')}
-            <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+            <label style={darkLabel}>
               Listing status
-              <select style={styles.input} value={form.listingStatus} onChange={(e) => setForm({ ...form, listingStatus: e.target.value })}>
+              <select className="stitch-dark-input" value={form.listingStatus} onChange={(e) => setForm({ ...form, listingStatus: e.target.value })}>
                 <option value="active">active</option>
                 <option value="inactive">inactive</option>
               </select>
             </label>
           </div>
-          <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+          <label style={darkLabel}>
             Description
-            <textarea style={{ ...styles.input, minHeight: 70 }} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <textarea className="stitch-dark-textarea" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </label>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button style={styles.button} type="submit">{editingId ? 'Save changes' : 'Create performer'}</button>
-            <button style={styles.secondary} type="button" onClick={() => setShowForm(false)}>Cancel</button>
+            <button className="stitch-btn-primary" style={primaryBtn} type="submit">{editingId ? 'Save changes' : 'Create performer'}</button>
+            <button className="stitch-btn-secondary-dark" type="button" onClick={() => setShowForm(false)}>Cancel</button>
           </div>
         </form>
-      )}
+      ) : null}
 
-      {loading && <p style={styles.muted}>Loading…</p>}
-      {!loading && performers.length === 0 && <p style={styles.muted}>No performers yet. Add your first one.</p>}
+      {!loading && performers.length === 0 ? (
+        <p className="stitch-tasks-sub">No performers found. Use <strong>Add Performer</strong> to create one.</p>
+      ) : null}
 
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
         {performers.map((p) => (
-          <article key={p._id} style={{ ...styles.card, display: 'grid', gap: 8 }}>
-            {p.imageUrl && <img src={p.imageUrl} alt="" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} />}
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <strong>{p.name}</strong>
-              <span style={styles.badge}>{p.category}</span>
+          <article key={p._id} className="stitch-tpl-card">
+            {p.imageUrl ? <img src={p.imageUrl} alt="" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} /> : null}
+            <div className="stitch-tpl-top">
+              <span className="stitch-tpl-pill">{p.category}</span>
+              <span className="stitch-tpl-count">★ {p.rating ?? 0}</span>
             </div>
-            <span style={styles.muted}>
-              {p.genre || '—'} · ★ {p.rating ?? 0} · LKR {p.feeMin?.toLocaleString()}–{p.feeMax?.toLocaleString()}
-            </span>
-            {p.listingStatus !== 'active' && <span style={{ ...styles.badge, background: '#f1f5f9' }}>inactive</span>}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button style={styles.secondary} onClick={() => startEdit(p)}>Edit</button>
-              <Link to={`/performers/${p._id}/availability`} style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Availability</Link>
-              <button style={styles.danger} onClick={() => remove(p)}>Delete</button>
+            <div>
+              <h3 className="stitch-tpl-name">{p.name}</h3>
+              <p className="stitch-tpl-desc">
+                {p.genre || 'No genre'} · {lkr(p.feeMin)}–{(p.feeMax || 0).toLocaleString()}
+                {p.maxAudience ? ` · up to ${p.maxAudience} guests` : ''}
+              </p>
+              {p.description ? <p className="stitch-tpl-desc" style={{ marginTop: 6 }}>{p.description}</p> : null}
+            </div>
+            {p.listingStatus !== 'active' ? <span className="stitch-tpl-pill alt" style={{ alignSelf: 'flex-start' }}>inactive</span> : null}
+            <div className="stitch-pill-row">
+              <button className="stitch-pill-btn" type="button" onClick={() => startEdit(p)}>Edit</button>
+              <Link className="stitch-pill-btn" to={`/performers/${p._id}/availability`}>Availability</Link>
+              <button className="stitch-pill-btn" type="button" style={{ color: '#ffb4ab' }} onClick={() => remove(p)}>Delete</button>
             </div>
           </article>
         ))}
       </section>
-    </main>
+    </PerformerShell>
   );
 }

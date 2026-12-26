@@ -2,7 +2,7 @@ import { eventBus } from './eventBus.js';
 import { Hotel } from '../models/Hotel.js';
 import { User } from '../models/User.js';
 import { Event } from '../models/Event.js';
-import { sendMail } from './mailService.js';
+import { sendMail, buildBrandedEmail, formatEmailDateTime } from './mailService.js';
 
 function frontendUrl() {
   return (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
@@ -35,11 +35,23 @@ export async function notifyHotelAdminsOfLayout(payload = {}) {
 
   const subject = `New floor plan sent: ${eventTitle}`;
   const text = `Hello,\n\nA floor plan was sent for "${eventTitle}" at ${hotelName}.\n\nItems: ${itemCount}\nEvent date: ${event?.date ? new Date(event.date).toISOString().slice(0, 10) : 'Not set'}\n\nOpen the hotel dashboard to review it:\n${link}\n\n- EventFlow EMS`;
+  const html = buildBrandedEmail({
+    title: 'New floor plan sent to your hotel',
+    intro: `Hello, the event team has sent a floor plan for "${eventTitle}". Please review it in your hotel dashboard ahead of the event.`,
+    details: [
+      { label: 'Event', value: eventTitle },
+      { label: 'Hotel', value: hotelName },
+      { label: 'Event date', value: event?.date ? formatEmailDateTime(event.date) : 'Not set' },
+      { label: 'Layout items', value: String(itemCount) }
+    ],
+    ctaLabel: 'Open Hotel Dashboard',
+    ctaUrl: link,
+  });
 
   const results = [];
   for (const to of recipients) {
     try {
-      const r = await sendMail({ to, subject, text });
+      const r = await sendMail({ to, subject, text, html });
       results.push({ to, status: r.status || 'sent' });
     } catch (err) {
       console.error('[layout email] failed:', to, err.message);

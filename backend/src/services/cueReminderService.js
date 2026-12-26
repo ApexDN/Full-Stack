@@ -1,7 +1,20 @@
 import { StageCue } from '../models/StageCue.js';
-import { sendMail } from './mailService.js';
+import { sendMail, buildBrandedEmail, formatEmailDateTime } from './mailService.js';
 import { config } from '../config/env.js';
 import { eventBus } from './eventBus.js';
+
+function frontendBase() {
+  return (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+}
+
+function cueDetails(cue) {
+  return [
+    { label: 'Act', value: cue.title },
+    { label: 'Performer', value: cue.performerName || 'Performer' },
+    { label: 'Start time', value: formatEmailDateTime(cue.startTime) },
+    ...(cue.durationMin ? [{ label: 'Duration', value: `${cue.durationMin} minutes` }] : [])
+  ];
+}
 
 
 /** Pure timing helper: which reminders are due for a cue at the given time. */
@@ -38,7 +51,14 @@ export async function runCueReminders(nowOverride = null) {
       const r = await sendMail({
         to: cue.performerEmail,
         subject: `Reminder: your performance "${cue.title}" starts in 30 minutes`,
-        text: `Hello ${cue.performerName || 'performer'},\n\nYour act "${cue.title}" is scheduled to start at ${cue.startTime.toISOString()}. This is an automatic 30-minute reminder from EventFlow EMS.`
+        text: `Hello ${cue.performerName || 'performer'},\n\nYour act "${cue.title}" is scheduled to start at ${cue.startTime.toISOString()}. This is an automatic 30-minute reminder from EventFlow EMS.`,
+        html: buildBrandedEmail({
+          title: 'Your performance starts in 30 minutes',
+          intro: `Hello ${cue.performerName || 'performer'}, this is your automatic 30-minute reminder. Please be backstage and ready shortly before your act begins.`,
+          details: cueDetails(cue),
+          ctaLabel: 'Open Live Stage Console',
+          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
+        })
       });
       cue.reminder30SentAt = new Date();
       cue.dispatchLog.push({ type: '30min', status: r.status === 'sent' ? 'sent' : 'failed' });
@@ -51,7 +71,14 @@ export async function runCueReminders(nowOverride = null) {
       const r = await sendMail({
         to: cue.performerEmail,
         subject: `Stage cue: "${cue.title}" starts in 10 minutes`,
-        text: `Hello ${cue.performerName || 'performer'},\n\nPlease be ready. Your act "${cue.title}" starts in 10 minutes at ${cue.startTime.toISOString()}.`
+        text: `Hello ${cue.performerName || 'performer'},\n\nPlease be ready. Your act "${cue.title}" starts in 10 minutes at ${cue.startTime.toISOString()}.`,
+        html: buildBrandedEmail({
+          title: 'Your performance starts in 10 minutes',
+          intro: `Hello ${cue.performerName || 'performer'}, please be ready now. Your act "${cue.title}" starts in 10 minutes.`,
+          details: cueDetails(cue),
+          ctaLabel: 'Open Live Stage Console',
+          ctaUrl: `${frontendBase()}/events/${cue.eventId}/console`,
+        })
       });
       cue.reminder10SentAt = new Date();
       cue.dispatchLog.push({ type: '10min', status: r.status === 'sent' ? 'sent' : 'failed' });

@@ -24,7 +24,7 @@ const emptySupplier = { name: '', contact: '', serviceCategory: '' };
 const MENU = [
   ['Workspace', [['Dashboard', 'dashboard', null], ['Event Wizard', 'add_circle', null], ['Calendar', 'calendar_month', null], ['2D Floor Plan', 'architecture', null]]],
   ['Talent & Stage', [['Performers', 'artist', null], ['Smart Suggestions', 'auto_awesome', null], ['Live Stage Console', 'timer', '/console']]],
-  ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', null], ['Notifications', 'notifications', '/notifications']]]
+  ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', '/checkin'], ['Notifications', 'notifications', '/notifications']]]
 ];
 
 export function Sidebar({ active, unread }) {
