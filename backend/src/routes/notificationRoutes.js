@@ -5,16 +5,29 @@ import { eventBus } from '../services/eventBus.js';
 import { protect, allowRoles } from '../middleware/auth.js';
 import { ok, fail } from '../utils/response.js';
 
+// Works out the kind and text of a notification from what was sent
+export function describeNotification(payload) {
+  const booking = payload.data?.performerId ? payload : null;
+  const type = payload.type || (booking ? 'booking' : payload.cue ? 'cue' : 'update');
+  const title = payload.title || payload.cue?.title || (booking ? 'Performer booking' : 'Event update');
+  const detail = payload.reminder
+    ? `${payload.reminder} reminder email${payload.status ? ` (${payload.status})` : ''}`
+    : payload.action || 'updated';
+  return { type, message: payload.message || `${title}: ${detail}` };
+}
+
+// Some events reach the bus twice with the same object, so remember them
+const seen = new WeakSet();
+
 // Save every notification sent on the shared event bus
 eventBus.on('notification.new', async (payload = {}) => {
-  if (payload.stored || mongoose.connection.readyState !== 1) return;
+  if (payload.stored || seen.has(payload) || mongoose.connection.readyState !== 1) return;
+  seen.add(payload);
   try {
-    const title = payload.title || payload.cue?.title || 'Event update';
     const saved = await Notification.create({
       userId: payload.userId || null,
       eventId: payload.eventId || null,
-      type: payload.type || 'update',
-      message: payload.message || `${title}: ${payload.reminder ? `${payload.reminder} reminder` : payload.action || 'updated'}`
+      ...describeNotification(payload)
     });
     // Send it again so open screens update live
     eventBus.emit('notification.new', {

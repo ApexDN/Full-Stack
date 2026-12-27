@@ -16,6 +16,11 @@ const hotelSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    email: {
+      type: String,
+      default: '',
+      trim: true
+    },
     description: {
       type: String,
       default: ''
@@ -35,7 +40,13 @@ const hotelSchema = new mongoose.Schema(
         name: String,
         width: Number,
         height: Number,
-        capacity: Number
+        capacity: Number,
+        facilities: { type: [String], default: [] },
+        status: {
+          type: String,
+          enum: ['Available', 'In Use', 'Maintenance'],
+          default: 'Available'
+        }
       }
     ],
     approvalStatus: {

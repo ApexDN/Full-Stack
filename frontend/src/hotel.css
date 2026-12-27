@@ -1,0 +1,7 @@
+/* Base reset for the hotel and report pages (main turns Tailwind preflight off) */
+.hotel-ui { color: #E8DFEE; }
+.hotel-ui * { border-width: 0; border-style: solid; border-color: #4A4455; }
+.hotel-ui h1, .hotel-ui h2, .hotel-ui h3, .hotel-ui h4, .hotel-ui p { margin: 0; }
+.hotel-ui button, .hotel-ui input, .hotel-ui select, .hotel-ui textarea { color: inherit; margin: 0; }
+.hotel-ui button { background: transparent; cursor: pointer; padding: 0; }
+.hotel-ui table { border-collapse: collapse; }
