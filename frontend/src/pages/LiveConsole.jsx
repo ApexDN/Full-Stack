@@ -339,19 +339,8 @@ export default function LiveConsole() {
       d.setDate(startDay.getDate() + i);
       return d;
     });
-    let startHour = 16;
-    let endHour = 23;
-    if (cues.length) {
-      const hours = cues.filter((c) => c.startTime).map((c) => {
-        const s = new Date(c.startTime);
-        const e = new Date(s.getTime() + (Number(c.durationMin) || 10) * 60000);
-        return [s.getHours() + s.getMinutes() / 60, e.getHours() + e.getMinutes() / 60 + (e.getDate() !== s.getDate() ? 24 : 0)];
-      });
-      startHour = Math.min(16, Math.floor(Math.min(...hours.map((h) => h[0]))));
-      endHour = Math.max(23, Math.ceil(Math.max(...hours.map((h) => h[1]))));
-      startHour = Math.max(0, startHour);
-      endHour = Math.min(48, endHour);
-    }
+    const startHour = 0;
+    const endHour = 24;
     return { days: list, gridStart: startHour, gridEnd: endHour };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cues, view, weekOffset, now.getDate()]);
@@ -677,28 +666,70 @@ export default function LiveConsole() {
           </div>
 
           {showForm ? (
-            <form onSubmit={createCue} className="stitch-addform">
-              <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
-              <select className="stitch-input no-icon" value={selectedPerformerId} onChange={(e) => pickPerformer(e.target.value)} aria-label="Pick performer">
-                <option value="">Pick performer (auto-fills email)</option>
-                {performers.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.name}{p.contactEmail ? '' : ' (no email)'}
-                  </option>
-                ))}
-              </select>
-              <input className="stitch-input no-icon" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
-              <input className="stitch-input no-icon" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
-              <input className="stitch-input no-icon" type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
-              <input className="stitch-input no-icon" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
-              <input className="stitch-input no-icon" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
-              {selectedPerformerId && !form.performerEmail ? (
-                <p style={{ margin: 0, color: '#fbbf24', fontSize: 12, alignSelf: 'center' }}>This performer has no contact email — add one in Performers so auto reminders can send.</p>
-              ) : null}
-              <button className="stitch-btn-primary" style={{ marginTop: 0 }} type="submit" disabled={creating}>
-                {creating ? 'Adding…' : 'Add cue'}
-              </button>
-            </form>
+            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 16 }} onClick={() => setShowForm(false)}>
+              <form onSubmit={createCue} onClick={(e) => e.stopPropagation()} style={{ width: 'min(720px, 100%)', background: '#1a1621', border: '1px solid #4a4455', borderRadius: 16, padding: 24, display: 'grid', gap: 14, boxShadow: '0 20px 60px rgba(0,0,0,.45)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'start' }}>
+                  <div>
+                    <h3 style={{ margin: 0, color: '#e8dfee', fontSize: 22, fontFamily: 'Outfit, sans-serif' }}>Add Cue / Performer</h3>
+                    <p style={{ margin: '6px 0 0', color: '#ccc3d8', fontSize: 13 }}>Add a performer cue to the run sheet. The performer will get an automatic email reminder 30 minutes and 10 minutes before the start time.</p>
+                  </div>
+                  <button type="button" className="stitch-icon-btn" aria-label="Close" onClick={() => setShowForm(false)}><span className="material-symbols-outlined">close</span></button>
+                </div>
+
+                <label style={{ display: 'grid', gap: 6 }}>
+                  <span style={{ color: '#e8dfee', fontSize: 13 }}>Cue / Performance title *</span>
+                  <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Singer performance" aria-label="Cue title" required />
+                </label>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13 }}>Pick performer (auto-fills)</span>
+                    <select className="stitch-input no-icon" value={selectedPerformerId} onChange={(e) => pickPerformer(e.target.value)} aria-label="Pick performer">
+                      <option value="">Select performer</option>
+                      {performers.map((p) => (
+                        <option key={p._id} value={p._id}>{p.name}{p.contactEmail ? '' : ' (no email)'}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13 }}>Performer name</span>
+                    <input className="stitch-input no-icon" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
+                  </label>
+                </div>
+
+                <label style={{ display: 'grid', gap: 6 }}>
+                  <span style={{ color: '#e8dfee', fontSize: 13 }}>Performer email (auto reminder)</span>
+                  <input className="stitch-input no-icon" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="singer@example.com" aria-label="Performer email" />
+                  <span style={{ color: '#ccc3d8', fontSize: 12 }}>Example: if the singer comes at 1:30 PM, add the cue time and this email — EventFlow will auto-send reminders at 1:00 PM and 1:20 PM.</span>
+                </label>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13 }}>Start time *</span>
+                    <input className="stitch-input no-icon" type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" required />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13 }}>Duration (minutes)</span>
+                    <input className="stitch-input no-icon" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="10" aria-label="Duration in minutes" />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13 }}>Responsible</span>
+                    <input className="stitch-input no-icon" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Stage manager" aria-label="Responsible" />
+                  </label>
+                </div>
+
+                {selectedPerformerId && !form.performerEmail ? (
+                  <p style={{ margin: 0, color: '#fbbf24', fontSize: 12 }}>This performer has no contact email — add one so auto reminders can send.</p>
+                ) : null}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+                  <button type="button" className="stitch-btn-secondary" style={{ marginTop: 0 }} onClick={() => setShowForm(false)}>Cancel</button>
+                  <button className="stitch-btn-primary" style={{ marginTop: 0 }} type="submit" disabled={creating}>
+                    {creating ? 'Adding…' : 'Add cue'}
+                  </button>
+                </div>
+              </form>
+            </div>
           ) : null}
 
           {!loading && cues.length === 0 ? (
