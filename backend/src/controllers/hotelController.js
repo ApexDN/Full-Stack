@@ -11,7 +11,7 @@ const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 // Check hotel ownership or admin access
 const isOwnerOrAdmin = (req, hotel) => {
-  if (['organizer', 'platform_admin'].includes(req.user.role)) {
+  if (['member', 'platform_admin'].includes(req.user.role)) {
     return true;
   }
 
@@ -142,7 +142,7 @@ export const deleteHotel = async (req, res, next) => {
     }
 
     // Only organizers and platform admins can delete hotels
-    if (!['organizer', 'platform_admin'].includes(req.user.role)) {
+    if (!['member', 'platform_admin'].includes(req.user.role)) {
       return fail(
         res,
         'You do not have permission to delete hotels',

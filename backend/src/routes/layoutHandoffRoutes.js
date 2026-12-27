@@ -7,7 +7,7 @@ const router = Router({ mergeParams: true });
 
 router.use(protect, requireEventAccess);
 
-router.get('/', allowRoles('organizer', 'platform_admin', 'hotel_admin'), layoutHandoffController.listForEvent);
-router.post('/', allowRoles('organizer'), layoutHandoffController.createRequest);
+router.get('/', allowRoles('member', 'platform_admin', 'hotel_admin'), layoutHandoffController.listForEvent);
+router.post('/', allowRoles('member'), layoutHandoffController.createRequest);
 
 export default router;

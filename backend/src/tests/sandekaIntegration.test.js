@@ -18,8 +18,8 @@ const make = (role, n, extra) => User.create({ name: n, email: `${n}@x.com`, pas
 const call = (method, url, u) => request(app)[method](url).set('Authorization', `Bearer ${signToken(u)}`);
 
 test('report money and check-ins, handoff queue, halls and bookings', async () => {
-  const org = await make('organizer', 'org');
-  const otherOrg = await make('organizer', 'org2');
+  const org = await make('member', 'org');
+  const otherOrg = await make('member', 'org2');
   const hotel = await Hotel.create({ name: 'H', location: 'L', contact: 'c', createdBy: org._id, halls: [{ name: 'Main', capacity: 200 }] });
   const admin = await make('hotel_admin', 'adm', { hotelId: hotel._id });
   const stranger = await make('hotel_admin', 'str', { hotelId: (await Hotel.create({ name: 'O', location: 'L', contact: 'c', createdBy: org._id }))._id });

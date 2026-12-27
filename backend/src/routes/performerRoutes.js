@@ -12,7 +12,7 @@ import { protect, allowRoles } from '../middleware/auth.js';
 // Chamika — Performer module
 const router = Router();
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin', 'artist'));
 
 router.get('/', getPerformers);
 router.post('/', createPerformer);

@@ -16,7 +16,7 @@ const router = express.Router({ mergeParams: true });
 router.use(protect);
 
 router.use(
-  allowRoles('organizer', 'platform_admin', 'hotel_admin')
+  allowRoles('member', 'platform_admin', 'hotel_admin')
 );
 
 router.post('/', createMenu);

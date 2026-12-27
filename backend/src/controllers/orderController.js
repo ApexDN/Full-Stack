@@ -22,7 +22,7 @@ export async function checkout(req, res) {
     return fail(res, 'Quantity must be a whole number from 1 to 10');
   }
   if (!attendee.name || !attendee.email) {
-    return fail(res, 'Attendee name and email are required');
+    return fail(res, 'Member name and email are required');
   }
 
   let reserved = false;

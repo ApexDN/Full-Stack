@@ -170,3 +170,165 @@
 .stitch-root .stitch-banner { margin-bottom:16px; background:#1E1A24; border:1px solid #4A4455; border-radius:8px; padding:14px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; }
 .stitch-root .stitch-banner.warn { border-color:#7A5A1A; }
 .stitch-root .stitch-alert-error { background:rgba(186,26,26,.18); border:1px solid #BA1A1A; color:#FFB4AB; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+
+/* Entry + scroll animation (my screens: stitch-root pages) */
+@keyframes stitchPageIn {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.stitch-root { animation: stitchPageIn 350ms cubic-bezier(.22,1,.36,1) both; }
+.stitch-root .stitch-main { scroll-behavior: smooth; }
+.stitch-root .home-main-scroll { scroll-behavior: smooth; }
+
+/* ---- Pro motion: stagger, micro-interactions, skeleton shimmer ---- */
+@keyframes stitchRise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.anim-stagger > * { animation: stitchRise .5s cubic-bezier(.22,1,.36,1) both; }
+.anim-stagger > *:nth-child(1) { animation-delay: .02s; }
+.anim-stagger > *:nth-child(2) { animation-delay: .08s; }
+.anim-stagger > *:nth-child(3) { animation-delay: .14s; }
+.anim-stagger > *:nth-child(4) { animation-delay: .20s; }
+.anim-stagger > *:nth-child(5) { animation-delay: .26s; }
+.anim-stagger > *:nth-child(6) { animation-delay: .32s; }
+.anim-stagger > *:nth-child(n+7) { animation-delay: .38s; }
+
+.stitch-root aside nav a,
+.stitch-root .stitch-nav-item { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+.stitch-root aside nav a:hover,
+.stitch-root .stitch-nav-item:hover { transform: translateX(3px); }
+
+.stitch-root button { transition: transform .12s ease, opacity .15s ease, background-color .15s ease; }
+.stitch-root button:active:not(:disabled) { transform: scale(.97); }
+
+.stitch-root .stitch-kpi,
+.stitch-root .stitch-card,
+.stitch-root .stitch-panel,
+.stitch-root .stitch-approach-card,
+.stitch-root .stitch-template-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.stitch-root .stitch-kpi:hover,
+.stitch-root .stitch-approach-card:hover,
+.stitch-root .stitch-template-card:hover { transform: translateY(-2px); border-color: #968ea2; }
+
+@keyframes stitchShimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+.anim-shimmer {
+  border-radius: 6px; color: transparent !important; pointer-events: none;
+  background: linear-gradient(90deg, #221e28 25%, #37333d 37%, #221e28 63%);
+  background-size: 800px 100%;
+  animation: stitchShimmer 1.4s ease infinite;
+}
+.anim-shimmer * { visibility: hidden; }
+
+@keyframes stitchNowPulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+.stitch-root .stitch-now-line, .stitch-root .stitch-now-marker { animation: stitchNowPulse 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stitch-root, .anim-stagger > *, .anim-shimmer { animation: none !important; }
+  .stitch-root button, .stitch-root .stitch-nav-item { transition: none !important; }
+}
+
+/* Stop pull-to-reload gap + browser spinner on scroll-up */
+.stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scroll { overscroll-behavior: none; }
+
+/* Custom branded pull-to-refresh / top loading pill (my screens only) */
+.stitch-pull-loader {
+  position: fixed; top: 12px; left: 50%; z-index: 9998;
+  transform: translate(-50%, -84px);
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 18px 9px 11px; border-radius: 999px;
+  background: #1e1a24; border: 1px solid #4a4455;
+  box-shadow: 0 14px 36px rgba(0,0,0,.5);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease;
+}
+.stitch-pull-loader.visible { opacity: 1; }
+.stitch-pull-loader img { width: 24px; height: 24px; border-radius: 6px; display: block; }
+.stitch-pull-loader .pull-ring {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid #37333d; border-top-color: #c5fe32;
+  animation: stitchPullSpin .7s linear infinite;
+}
+.stitch-pull-loader.refreshing .pull-ring { animation-duration: .4s; border-top-color: #d3bbff; }
+.stitch-pull-loader .pull-text { color: #e8dfEE; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@keyframes stitchPullSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .stitch-pull-loader .pull-ring { animation: none; }
+}
+
+/* ---- Cursor (normal arrow shape, glows on button hover) ---- */
+.stitch-root, .stitch-root * { cursor: none !important; }
+.stitch-cursor-arrow {
+  position: fixed; top: 0; left: 0; z-index: 10000; pointer-events: none;
+  opacity: 0; will-change: transform;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
+  transition: filter .15s ease, opacity .12s ease;
+}
+.stitch-cursor-arrow svg { display: block; width: 14px; height: 20px; }
+.stitch-cursor-arrow .cursor-fill { fill: #1a1a1a; }
+.stitch-cursor-arrow .cursor-outline { fill: #ffffff; }
+.stitch-cursor-arrow.hover {
+  filter: drop-shadow(0 0 2px rgba(197,254,50,.95)) drop-shadow(0 0 8px rgba(197,254,50,.75)) drop-shadow(0 0 16px rgba(125,57,235,.45));
+}
+.stitch-cursor-arrow.hover .cursor-fill { fill: #111111; }
+.stitch-cursor-arrow.hover .cursor-outline { fill: #c5fe32; }
+.stitch-cursor-arrow.down { filter: drop-shadow(0 0 2px rgba(197,254,50,1)) drop-shadow(0 0 10px rgba(197,254,50,.9)); transform-origin: 0 0; }
+.stitch-cursor-arrow.down svg { transform: scale(.88); }
+.stitch-click-ripple {
+  position: fixed; pointer-events: none; z-index: 10000;
+  width: 14px; height: 14px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(197,254,50,.9);
+  background: rgba(125,57,235,.18);
+  animation: stitchClickRipple .55s ease-out forwards;
+}
+@keyframes stitchClickRipple {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+}
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .stitch-cursor-ring, .stitch-click-ripple { display: none !important; }
+}
+
+/* ---- Ambient moving lights (my stitch screens) ---- */
+.stitch-root { position: relative; background-color: #100d16; overflow-x: hidden; }
+.stitch-root::before,
+.stitch-root::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+.stitch-root::before {
+  width: 520px; height: 520px;
+  top: -120px; left: -80px;
+  background: radial-gradient(circle at 30% 30%, rgba(125,57,235,.55), rgba(125,57,235,.08) 60%, transparent 72%);
+  animation: stitchFloatA 16s ease-in-out infinite alternate;
+}
+.stitch-root::after {
+  width: 420px; height: 420px;
+  right: -60px; bottom: 8%;
+  background: radial-gradient(circle at 70% 40%, rgba(197,254,50,.28), rgba(197,254,50,.05) 58%, transparent 72%);
+  animation: stitchFloatB 20s ease-in-out infinite alternate;
+}
+@keyframes stitchFloatA {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(18vw, 12vh) scale(1.08); }
+  100% { transform: translate(8vw, 28vh) scale(0.96); }
+}
+@keyframes stitchFloatB {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-14vw, -10vh) scale(1.1); }
+  100% { transform: translate(-6vw, -24vh) scale(0.94); }
+}
+/* keep content above ambient lights */
+.stitch-root > * { position: relative; z-index: 1; }
+/* but don't break the fixed shell's own layering */
+.stitch-root.stitch-shell { isolation: isolate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stitch-root::before, .stitch-root::after { animation: none !important; }
+}

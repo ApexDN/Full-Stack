@@ -4,9 +4,16 @@ export function getToken() {
   return localStorage.getItem('token') || '';
 }
 
+function normalizeRole(role) {
+  if (role === 'organizer' || role === 'attendee') return 'member';
+  return role;
+}
+
 export function getUser() {
   try {
-    return JSON.parse(localStorage.getItem('user') || 'null');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (user && user.role) user.role = normalizeRole(user.role);
+    return user;
   } catch {
     return null;
   }

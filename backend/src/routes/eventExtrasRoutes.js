@@ -6,7 +6,7 @@ import { listTemplates, createTemplate, applyTemplate, getNotepad, saveNotepad }
 import { protect, allowRoles } from '../middleware/auth.js';
 
 const router = Router({ mergeParams: true });
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin'));
 
 const reqCrud = eventScopedCrud(Requirement);
 router.get('/requirements', reqCrud.list);

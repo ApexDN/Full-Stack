@@ -166,17 +166,17 @@ describeDb('Event CRUD API', () => {
       await User.create([
 
         {
-          name: 'Organizer One',
+          name: 'Member One',
           email: 'one@example.test',
           password: 'testpass123',
-          role: 'organizer'
+          role: 'member'
         },
 
         {
-          name: 'Organizer Two',
+          name: 'Member Two',
           email: 'two@example.test',
           password: 'testpass123',
-          role: 'organizer'
+          role: 'member'
         },
 
         {
@@ -187,10 +187,10 @@ describeDb('Event CRUD API', () => {
         },
 
         {
-          name: 'Attendee',
+          name: 'Member',
           email: 'attendee@example.test',
           password: 'testpass123',
-          role: 'attendee'
+          role: 'member'
         }
 
       ]);
@@ -282,13 +282,13 @@ describeDb('Event CRUD API', () => {
 
     expect(attendeeResponse.status).toBe(403);
 
-    const otherOrganizer = await auth(
+    const otherMember = await auth(
       'get',
       '/api/events/' + id,
       other
     );
 
-    expect(otherOrganizer.status).toBe(404);
+    expect(otherMember.status).toBe(404);
 
     const moderation = await auth(
       'patch',

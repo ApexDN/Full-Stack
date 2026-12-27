@@ -9,7 +9,8 @@ const mockUserState = { findById: jest.fn() };
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee']
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other']
 }));
 
 const { initializeSocket } = await import('../sockets/index.js');
@@ -70,8 +71,8 @@ describe('booking.updated socket delivery', () => {
   });
 
   test('owner and admin receive it, another organizer does not', async () => {
-    const owner = await connect(userRecord(OWNER_ID, 'organizer'));
-    const other = await connect(userRecord(OTHER_ID, 'organizer'));
+    const owner = await connect(userRecord(OWNER_ID, 'member'));
+    const other = await connect(userRecord(OTHER_ID, 'member'));
     const admin = await connect(userRecord(ADMIN_ID, 'platform_admin'));
 
     const ownerGot = waitFor(owner, 'booking.updated');

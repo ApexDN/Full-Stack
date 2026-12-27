@@ -50,7 +50,7 @@ export default function PerformerShell({ title, actions, children }) {
           <img src="/stitch/tasks/image_2.png" alt={user?.name || 'Organizer'} />
           <div>
             <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'organizer' ? 'Lead Producer' : (user?.role || 'Not logged in')}</p>
+            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Not logged in')}</p>
           </div>
         </div>
       </aside>

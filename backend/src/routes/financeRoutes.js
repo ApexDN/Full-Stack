@@ -6,7 +6,7 @@ import { ok, fail } from '../utils/response.js';
 import { getTicketSummary } from '../services/ticketSummaryService.js';
 
 const router = Router({ mergeParams: true });
-const guard = [protect, allowRoles('organizer', 'platform_admin')];
+const guard = [protect, allowRoles('member', 'platform_admin')];
 
 // Set or change the budget
 router.put('/budget', guard, async (req, res) => {

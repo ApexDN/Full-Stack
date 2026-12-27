@@ -65,7 +65,7 @@ function summarizeRequest(doc) {
 }
 
 const createRequest = handle(async (req, res) => {
-  if (req.user.role !== 'organizer') {
+  if (req.user.role !== 'member') {
     return fail(res, 'Only organizers can send handoff requests', 403);
   }
 
@@ -170,7 +170,7 @@ const listForHotel = handle(async (req, res) => {
 
 const listForEvent = handle(async (req, res) => {
   const event = req.event;
-  if (req.user.role === 'organizer' && String(event.organizerId) !== String(req.user._id)) {
+  if (req.user.role === 'member' && String(event.organizerId) !== String(req.user._id)) {
     return fail(res, 'Event not found or inaccessible', 404);
   }
 

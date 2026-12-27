@@ -4,7 +4,7 @@ import { protect, allowRoles } from '../middleware/auth.js';
 
 const router = Router({ mergeParams: true });
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin'));
 router.get('/', cueController.list);
 router.get('/logs', cueController.logs);
 router.get('/:id', cueController.getOne);

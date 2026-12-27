@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
-import { User } from '../models/User.js';
+import { User, ARTIST_TYPES } from '../models/User.js';
 import { signToken } from '../services/tokenService.js';
 import { ok, fail } from '../utils/response.js';
 import { sendMail, buildBrandedEmail } from '../services/mailService.js';
 
 const RESET_MINUTES = 30;
+const SELF_REGISTER_ROLES = ['member', 'artist', 'hotel_admin'];
 
 function hashResetToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -12,13 +13,24 @@ function hashResetToken(token) {
 
 export async function register(req, res) {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone, role, artistType } = req.body;
     if (!name || !email || !password) return fail(res, 'name, email and password are required', 400);
     const exists = await User.findOne({ email: email.toLowerCase() });
     if (exists) return fail(res, 'Email already registered', 409);
-    // Public self-register is always attendee. Elevated roles are created by an
-    // existing platform_admin/seed flow, never from public request body.
-    const user = await User.create({ name, email, password, role: 'attendee', phone });
+
+    const selectedRole = SELF_REGISTER_ROLES.includes(role) ? role : 'member';
+    if (selectedRole === 'artist' && artistType && !ARTIST_TYPES.includes(artistType)) {
+      return fail(res, 'Invalid artist type', 400);
+    }
+
+    const user = await User.create({
+      name,
+      email,
+      password,
+      phone,
+      role: selectedRole,
+      artistType: selectedRole === 'artist' ? (artistType || 'Other') : null
+    });
     const token = signToken(user);
     return ok(res, { token, user }, 'Registered successfully', 201);
   } catch (err) {

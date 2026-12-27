@@ -6,7 +6,7 @@ import { ok, fail } from '../utils/response.js';
 const router = Router({ mergeParams: true });
 
 // Sales figures are private: organizer and admin only
-router.get('/', protect, allowRoles('organizer', 'platform_admin'), async (req, res) => {
+router.get('/', protect, allowRoles('member', 'platform_admin'), async (req, res) => {
   try {
     const summary = await getTicketSummary(req.params.eventId);
     return ok(res, summary, 'Ticket summary retrieved');

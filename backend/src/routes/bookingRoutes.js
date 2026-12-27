@@ -13,7 +13,7 @@ import { protect, allowRoles } from '../middleware/auth.js';
 // Chamika — mounted at /api/events/:eventId/bookings
 const router = Router({ mergeParams: true });
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin', 'artist'));
 
 router.get('/', listBookings);
 router.post('/', createBooking);

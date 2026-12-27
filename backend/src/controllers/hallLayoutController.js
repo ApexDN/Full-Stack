@@ -46,7 +46,7 @@ async function resolveHotelHall(req, action = 'read') {
     if (!req.user.hotelId || String(req.user.hotelId) !== hotelId) {
       bad('You do not have access to this hotel', 403);
     }
-  } else if (action === 'read' && role !== 'organizer' && role !== 'platform_admin') {
+  } else if (action === 'read' && role !== 'member' && role !== 'platform_admin') {
     bad('You do not have permission to perform this action', 403);
   }
 
@@ -56,8 +56,8 @@ async function resolveHotelHall(req, action = 'read') {
   const hall = hotel.halls.id(hallId);
   if (!hall) bad('Hall not found', 404);
 
-  if (action === 'read' && role === 'organizer') {
-    // Organizers may only read the base map for a hall used by one of their events.
+  if (action === 'read' && role === 'member') {
+    // Members may only read the base map for a hall used by one of their events.
     const hasEvent = await Event.exists({
       organizerId: req.user._id,
       venueId: hotel._id,

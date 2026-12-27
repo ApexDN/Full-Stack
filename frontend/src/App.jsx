@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import LiveConsole from './pages/LiveConsole.jsx';
 import Login from './pages/Login.jsx';
@@ -30,9 +30,190 @@ function Home() {
   return <HomeDashboard />;
 }
 
+// Smooth scroll-to-top on navigation/reload — only for Dulan's screens
+// (home/auth/console/tasks); other screens keep their own scroll behaviour.
+const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|events\/[^/]+\/(console|tasks)(\/|$))/;
+function ScrollTopOnNav() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!MY_ROUTE.test(pathname)) return;
+    const scroller = document.querySelector('.stitch-main, .home-main-scroll, .stitch-root');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pathname]);
+  return null;
+}
+
+// Custom branded pull-to-refresh pill — replaces the browser's native
+// pull-to-reload spinner on Dulan's screens (home/auth/console/tasks).
+function TopPullLoader() {
+  const { pathname } = useLocation();
+  const pillRef = React.useRef(null);
+  const [visible, setVisible] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const firstNavRef = React.useRef(true);
+
+  const mine = MY_ROUTE.test(pathname);
+
+  // Show the pill briefly on in-app navigation (not on first load — the
+  // full-screen branded loader covers initial reloads).
+  React.useEffect(() => {
+    if (!mine) return undefined;
+    if (firstNavRef.current) { firstNavRef.current = false; return undefined; }
+    setRefreshing(true);
+    const t = setTimeout(() => setRefreshing(false), 550);
+    return () => clearTimeout(t);
+  }, [pathname, mine]);
+
+  React.useEffect(() => {
+    if (!mine) return undefined;
+    const getScroller = () => document.querySelector('.stitch-main, .home-main-scroll, .stitch-root');
+    let startY = null;
+    let pull = 0;
+    let wheelTimer = null;
+
+    const render = () => {
+      const el = pillRef.current;
+      if (!el) return;
+      const capped = Math.min(pull, 90);
+      el.style.transform = `translate(-50%, ${-84 + capped}px)`;
+    };
+    const triggerReload = () => {
+      setRefreshing(true);
+      setVisible(true);
+      setTimeout(() => window.location.reload(), 450);
+    };
+    const onTouchStart = (e) => {
+      const sc = getScroller();
+      if (sc && sc.scrollTop <= 0) startY = e.touches[0].clientY;
+    };
+    const onTouchMove = (e) => {
+      const sc = getScroller();
+      if (startY == null || !sc || sc.scrollTop > 0) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0) {
+        e.preventDefault();
+        pull = dy;
+        setVisible(true);
+        render();
+      }
+    };
+    const onTouchEnd = () => {
+      if (pull > 70) { triggerReload(); return; }
+      pull = 0; startY = null; setVisible(false);
+      if (pillRef.current) pillRef.current.style.transform = 'translate(-50%, -84px)';
+    };
+    const onWheel = (e) => {
+      const sc = getScroller();
+      if (!sc || sc.scrollTop > 0 || e.deltaY >= 0) return;
+      pull = Math.min(pull + (-e.deltaY) * 0.35, 110);
+      setVisible(true);
+      render();
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        if (pull > 70) triggerReload();
+        else { pull = 0; setVisible(false); if (pillRef.current) pillRef.current.style.transform = 'translate(-50%, -84px)'; }
+      }, 220);
+    };
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('wheel', onWheel);
+      clearTimeout(wheelTimer);
+    };
+  }, [mine]);
+
+  React.useEffect(() => { render2(); }, [visible, refreshing]);
+  function render2() {
+    const el = pillRef.current;
+    if (!el) return;
+    if (refreshing) el.style.transform = 'translate(-50%, 0px)';
+    else if (!visible) el.style.transform = 'translate(-50%, -84px)';
+  }
+
+  if (!mine) return null;
+  const show = visible || refreshing;
+  return (
+    <div ref={pillRef} className={`stitch-pull-loader${show ? ' visible' : ''}${refreshing ? ' refreshing' : ''}`} aria-hidden="true">
+      <img src="/stitch/login/logo.png" alt="" />
+      <span className="pull-ring"></span>
+      <span className="pull-text">{refreshing ? 'Refreshing…' : 'Pull to refresh'}</span>
+    </div>
+  );
+}
+
+// Cursor for Dulan's screens: normal arrow shape, outline glows on button hover.
+function ProCursor() {
+  const { pathname } = useLocation();
+  const cursorRef = React.useRef(null);
+  const mine = MY_ROUTE.test(pathname);
+
+  React.useEffect(() => {
+    if (!mine) return undefined;
+    const el = cursorRef.current;
+    if (!el) return undefined;
+
+    const onMove = (e) => {
+      el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      if (el.style.opacity !== '1') el.style.opacity = '1';
+    };
+    const onOver = (e) => {
+      const t = e.target;
+      const interactive = t.closest && t.closest('a, button, input, select, textarea, [role="button"], label, .stitch-kpi, .stitch-approach-card, .stitch-template-card, tr');
+      el.classList.toggle('hover', Boolean(interactive));
+    };
+    const onDown = (e) => {
+      el.classList.add('down');
+      const r = document.createElement('span');
+      r.className = 'stitch-click-ripple';
+      r.style.left = e.clientX + 'px';
+      r.style.top = e.clientY + 'px';
+      document.body.appendChild(r);
+      setTimeout(() => r.remove(), 600);
+    };
+    const onUp = () => { el.classList.remove('down'); };
+    const onLeave = () => { el.style.opacity = '0'; };
+    const onEnter = () => { el.style.opacity = '1'; };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseover', onOver);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('mouseup', onUp);
+    document.addEventListener('mouseleave', onLeave);
+    document.addEventListener('mouseenter', onEnter);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseover', onOver);
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mouseup', onUp);
+      document.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('mouseenter', onEnter);
+    };
+  }, [mine]);
+
+  if (!mine) return null;
+  return (
+    <div ref={cursorRef} className="stitch-cursor-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+        <path className="cursor-outline" d="M1 1 L1 27 L8.2 19.6 L13.4 30.5 L17.8 28.4 L12.4 17.8 L22 17.8 Z" />
+        <path className="cursor-fill" d="M3.2 5.2 L3.2 22.2 L8.1 17.1 L13.7 28.2 L15.6 27.3 L9.9 16.1 L17.8 16.1 Z" />
+      </svg>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollTopOnNav />
+      <TopPullLoader />
+      <ProCursor />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />

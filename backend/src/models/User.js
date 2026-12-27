@@ -1,13 +1,15 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-export const ROLES = ['platform_admin', 'organizer', 'hotel_admin', 'attendee'];
+export const ROLES = ['platform_admin', 'member', 'hotel_admin', 'artist'];
+export const ARTIST_TYPES = ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'];
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true, minlength: 6, select: false },
-  role: { type: String, enum: ROLES, default: 'attendee', required: true },
+  role: { type: String, enum: ROLES, default: 'member', required: true },
+  artistType: { type: String, enum: ARTIST_TYPES, default: null },
   phone: { type: String, default: '' },
   hotelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Hotel', default: null },
   isActive: { type: Boolean, default: true },

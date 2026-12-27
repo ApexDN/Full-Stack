@@ -9,7 +9,8 @@ const mockHallLayoutState = { findOne: jest.fn(), findOneAndUpdate: jest.fn() };
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Hotel.js', () => ({ Hotel: mockHotelState }));
 jest.unstable_mockModule('../models/Event.js', () => ({
@@ -32,9 +33,9 @@ const HALL_ID = '665a1f2b8c9d4e0012345711';
 const USERS = {
   [HOTEL_ADMIN_ID]: { _id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: HOTEL_ID, isActive: true },
   [OTHER_HOTEL_ADMIN_ID]: { _id: OTHER_HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: '665a1f2b8c9d4e0012345702', isActive: true },
-  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'organizer', isActive: true },
+  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'member', isActive: true },
   [PLATFORM_ADMIN_ID]: { _id: PLATFORM_ADMIN_ID, role: 'platform_admin', isActive: true },
-  [ATTENDEE_ID]: { _id: ATTENDEE_ID, role: 'attendee', isActive: true },
+  [ATTENDEE_ID]: { _id: ATTENDEE_ID, role: 'artist', isActive: true },
 };
 
 const HOTEL = {
@@ -102,7 +103,7 @@ describe('Hall base layout API (no DB)', () => {
     expect((await auth('put', base, OTHER_HOTEL_ADMIN_ID)).status).toBe(403);
   });
 
-  it('lets organizers read the base map but not modify it', async () => {
+  it('lets members read the base map but not modify it', async () => {
     expect((await auth('get', base, ORGANIZER_ID)).status).toBe(200);
     const organizerWrite = await auth('put', base, ORGANIZER_ID).send({ items: [] });
     expect(organizerWrite.status).toBe(403);

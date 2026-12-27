@@ -18,8 +18,19 @@ export async function protect(req, res, next) {
   }
 }
 
+function normalizeRole(role) {
+  if (role === 'member' || role === 'member') return 'member';
+  return role;
+}
+
 export const allowRoles = (...roles) => (req, res, next) => {
-  if (!req.user || !roles.includes(req.user.role)) {
+  const role = normalizeRole(req.user?.role);
+  const allowed = roles.map(normalizeRole);
+  // legacy compatibility
+  if (allowed.includes('member')) {
+    if (role === 'member' || role === 'member') { next(); return; }
+  }
+  if (!req.user || !allowed.includes(role)) {
     return fail(res, 'You do not have permission to perform this action', 403);
   }
   next();

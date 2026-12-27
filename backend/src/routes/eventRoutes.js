@@ -24,14 +24,14 @@ const id = '/:id([0-9a-fA-F]{24})';
 
 // Read permissions
 const read = allowRoles(
-  'organizer',
+  'member',
   'platform_admin',
   'hotel_admin'
 );
 
 // Write permissions
 const write = allowRoles(
-  'organizer',
+  'member',
   'platform_admin'
 );
 

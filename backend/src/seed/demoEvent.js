@@ -33,10 +33,10 @@ async function main() {
   if (check) return;
 
   if (!user) {
-    user = await User.create({ name: 'Demo Organizer', email: EMAIL, password: 'Demo1234', role: 'organizer' });
+    user = await User.create({ name: 'Demo Member', email: EMAIL, password: 'Demo1234', role: 'member' });
     console.log('Created demo organizer (password Demo1234)');
-  } else if (user.role !== 'organizer') {
-    user.role = 'organizer';
+  } else if (user.role !== 'member') {
+    user.role = 'member';
     await user.save();
   }
 

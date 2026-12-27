@@ -32,13 +32,13 @@ eventBus.on('notification.new', async (payload = {}) => {
     // Send it again so open screens update live
     eventBus.emit('notification.new', {
       ...saved.toObject(), stored: true,
-      userId: payload.userId, role: payload.userId ? undefined : 'organizer'
+      userId: payload.userId, role: payload.userId ? undefined : 'member'
     });
   } catch (err) { console.error('Notification not saved:', err.message); }
 });
 
 const router = Router();
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin'));
 
 const mine = (req) => ({ $or: [{ userId: null }, { userId: req.user._id }] });
 

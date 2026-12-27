@@ -12,7 +12,7 @@ import { Ticket } from '../models/Ticket.js';
 import { signToken } from '../services/tokenService.js';
 
 // These tests fake the database, so they run quickly without MongoDB
-const user = { _id: '6b0000000000000000000001', id: '6b0000000000000000000001', role: 'organizer', isActive: true };
+const user = { _id: '6b0000000000000000000001', id: '6b0000000000000000000001', role: 'member', isActive: true };
 const base = '/api/events/665a1f2b8c9d4e0012345001';
 let auth;
 
