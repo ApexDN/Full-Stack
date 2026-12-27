@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "lint": "eslint src",
-    "seed:demo": "node src/seed/demoCues.js"
+    "seed:demo": "node src/seed/demoCues.js",
+    "seed:event": "node src/seed/demoEvent.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
