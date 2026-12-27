@@ -5,7 +5,9 @@ import {
   createPerformer,
   updatePerformer,
   deletePerformer,
-  setAvailability
+  setAvailability,
+  getMyPerformerProfile,
+  upsertMyPerformerProfile
 } from '../controllers/performerController.js';
 import { protect, allowRoles } from '../middleware/auth.js';
 
@@ -14,6 +16,8 @@ const router = Router();
 
 router.use(protect, allowRoles('member', 'platform_admin', 'artist'));
 
+router.get('/me/profile', getMyPerformerProfile);
+router.post('/me/profile', upsertMyPerformerProfile);
 router.get('/', getPerformers);
 router.post('/', createPerformer);
 router.get('/:id', getPerformerById);

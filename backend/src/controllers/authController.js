@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { User, ARTIST_TYPES } from '../models/User.js';
+import { Performer } from '../models/Performer.js';
 import { signToken } from '../services/tokenService.js';
 import { ok, fail } from '../utils/response.js';
 import { sendMail, buildBrandedEmail } from '../services/mailService.js';
@@ -31,6 +32,22 @@ export async function register(req, res) {
       role: selectedRole,
       artistType: selectedRole === 'artist' ? (artistType || 'Other') : null
     });
+    // Auto-create a performer profile for artist accounts
+    if (selectedRole === 'artist') {
+      const categoryByType = { Singer: 'singer', Band: 'band', Dancer: 'dancer', DJ: 'dj', Musician: 'instrumentalist', Other: 'other' };
+      const existing = await Performer.findOne({ userId: user._id });
+      if (!existing) {
+        await Performer.create({
+          userId: user._id,
+          createdBy: user._id,
+          name: user.name,
+          contactEmail: user.email || '',
+          category: categoryByType[user.artistType] || 'other',
+          listingStatus: 'active'
+        });
+      }
+    }
+
     const token = signToken(user);
     return ok(res, { token, user }, 'Registered successfully', 201);
   } catch (err) {

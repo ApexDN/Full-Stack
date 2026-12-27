@@ -18,9 +18,11 @@ const pick = (body = {}) =>
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Members may change only performers they created; platform admins may change any.
+// Members may change only performers they created; artists may change their linked profile.
 const canModify = (user, performer) =>
-  user.role === 'platform_admin' || String(performer.createdBy) === String(user._id);
+  user.role === 'platform_admin'
+  || String(performer.createdBy) === String(user._id)
+  || (user.role === 'artist' && performer.userId && String(performer.userId) === String(user._id));
 
 const validationFail = (res, err) => {
   if (err instanceof mongoose.Error.ValidationError) {
@@ -105,6 +107,41 @@ export const deletePerformer = async (req, res, next) => {
  *   status "clear" removes those days.
  * Body option B (replace all):    { "availability": [{ "date": "2027-01-10", "status": "available" }] }
  */
+const CATEGORY_BY_ARTIST_TYPE = {
+  Singer: 'singer', Band: 'band', Dancer: 'dancer', DJ: 'dj', Musician: 'instrumentalist', Other: 'other'
+};
+
+// GET /api/performers/me/profile
+export const getMyPerformerProfile = async (req, res, next) => {
+  try {
+    const performer = await Performer.findOne({ userId: req.user._id });
+    if (!performer) return fail(res, 'Performer profile not found', 404);
+    return ok(res, performer, 'Performer profile retrieved');
+  } catch (err) { return next(err); }
+};
+
+// POST /api/performers/me/profile
+export const upsertMyPerformerProfile = async (req, res, next) => {
+  try {
+    const category = CATEGORY_BY_ARTIST_TYPE[req.user.artistType] || req.body?.category || 'other';
+    let performer = await Performer.findOne({ userId: req.user._id });
+    if (performer) {
+      performer.set({ ...pick(req.body), category, userId: req.user._id });
+      await performer.save();
+      return ok(res, performer, 'Performer profile updated');
+    }
+    performer = await Performer.create({
+      name: req.user.name,
+      contactEmail: req.user.email || '',
+      category,
+      ...pick(req.body),
+      userId: req.user._id,
+      createdBy: req.user._id
+    });
+    return ok(res, performer, 'Performer profile created', 201);
+  } catch (err) { return validationFail(res, err) || next(err); }
+}
+
 export const setAvailability = async (req, res, next) => {
   try {
     if (!isValidId(req.params.id)) return fail(res, 'Invalid performer ID', 400);

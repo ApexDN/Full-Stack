@@ -349,7 +349,7 @@ export default function TasksTemplates() {
           <img src="/stitch/tasks/image_2.png" alt={user?.name || 'Organizer'} />
           <div className="min-w-0">
             <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Organizer')}</p>
+            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'General User' : user?.role === 'artist' ? 'Artist' : (user?.role || 'User')}</p>
           </div>
         </div>
       </aside>
