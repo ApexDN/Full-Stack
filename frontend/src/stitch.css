@@ -229,7 +229,7 @@
 }
 
 /* Stop pull-to-reload gap + browser spinner on scroll-up */
-html, body, .stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scroll { overscroll-behavior: none; }
+.stitch-root, .stitch-root .stitch-main, .stitch-root .home-main-scroll { overscroll-behavior: none; }
 
 /* Custom branded pull-to-refresh / top loading pill (my screens only) */
 .stitch-pull-loader {
