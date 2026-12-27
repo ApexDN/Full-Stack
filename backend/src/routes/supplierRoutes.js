@@ -6,7 +6,7 @@ import { protect, allowRoles } from '../middleware/auth.js';
 const router = Router({ mergeParams: true });
 const suppliers = eventScopedCrud(Supplier);
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin'));
 router.get('/', suppliers.list);
 router.get('/:id', suppliers.getOne);
 router.post('/', suppliers.create);

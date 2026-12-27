@@ -11,7 +11,8 @@ const mockEmit = jest.fn();
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Event.js', () => ({
   Event: mockEventState,
@@ -40,8 +41,8 @@ const LAYOUT_ID = '665a1f2b8c9d4e0012345801';
 const REQUEST_ID = '665a1f2b8c9d4e0012345901';
 
 const USERS = {
-  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'organizer', name: 'Owner', email: 'owner@example.com', isActive: true },
-  [OTHER_ORGANIZER_ID]: { _id: OTHER_ORGANIZER_ID, role: 'organizer', name: 'Other', email: 'other@example.com', isActive: true },
+  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'member', name: 'Owner', email: 'owner@example.com', isActive: true },
+  [OTHER_ORGANIZER_ID]: { _id: OTHER_ORGANIZER_ID, role: 'member', name: 'Other', email: 'other@example.com', isActive: true },
   [HOTEL_ADMIN_ID]: { _id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: VENUE_ID, name: 'Hotel', isActive: true },
   [OTHER_HOTEL_ADMIN_ID]: { _id: OTHER_HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: OTHER_VENUE_ID, name: 'Other Hotel', isActive: true },
 };
@@ -138,7 +139,7 @@ beforeEach(() => {
 describe('Layout handoff API (no DB)', () => {
   const createPath = `/api/events/${EVENT_ID}/handoff-requests`;
 
-  it('allows an organizer to create a handoff request and notifies hotel admins', async () => {
+  it('allows a member to create a handoff request and notifies hotel admins', async () => {
     const res = await auth('post', createPath, ORGANIZER_ID).send({ note: 'Please review' });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({

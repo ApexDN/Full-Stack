@@ -3,7 +3,7 @@ import { protect, allowRoles } from '../middleware/auth.js';
 import { listTiers, getTier, createTier, updateTier, deleteTier } from '../controllers/ticketTierController.js';
 
 const router = Router({ mergeParams: true });
-const manage = [protect, allowRoles('organizer', 'platform_admin')];
+const manage = [protect, allowRoles('member', 'platform_admin')];
 
 router.get('/', listTiers);          // public: attendees need to see prices
 router.get('/:id', getTier);

@@ -13,13 +13,13 @@ async function main() {
   let user = await User.findOne({ email: DEMO_EMAIL });
   if (!user) {
     user = await User.create({
-      name: 'Demo Organizer',
+      name: 'Demo Member',
       email: DEMO_EMAIL,
       password: DEMO_PASSWORD,
-      role: 'organizer'
+      role: 'member'
     });
-  } else if (user.role !== 'organizer') {
-    user.role = 'organizer';
+  } else if (user.role !== 'member') {
+    user.role = 'member';
     await user.save();
   }
 
@@ -61,8 +61,8 @@ async function main() {
   ]);
 
   console.log('Demo seed ready');
-  console.log(`Organizer email: ${DEMO_EMAIL}`);
-  console.log(`Organizer password: ${DEMO_PASSWORD}`);
+  console.log(`Member email: ${DEMO_EMAIL}`);
+  console.log(`Member password: ${DEMO_PASSWORD}`);
   console.log(`Demo event ID: ${DEMO_EVENT_ID}`);
   console.log('Cues: 3');
   await mongoose.disconnect();

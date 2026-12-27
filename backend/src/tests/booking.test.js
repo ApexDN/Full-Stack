@@ -24,7 +24,7 @@ describeDb('Booking workflow API', () => {
   jest.setTimeout(120000);
 
   let organizer;
-  let otherOrganizer;
+  let otherMember;
   let event;
   let performer;
 
@@ -45,9 +45,9 @@ describeDb('Booking workflow API', () => {
       User.deleteMany({}), Performer.deleteMany({}), Event.deleteMany({}),
       Booking.deleteMany({}), StageCue.deleteMany({})
     ]);
-    [organizer, otherOrganizer] = await User.create([
-      { name: 'Org One', email: 'org1@example.test', password: 'testpass123', role: 'organizer' },
-      { name: 'Org Two', email: 'org2@example.test', password: 'testpass123', role: 'organizer' }
+    [organizer, otherMember] = await User.create([
+      { name: 'Org One', email: 'org1@example.test', password: 'testpass123', role: 'member' },
+      { name: 'Org Two', email: 'org2@example.test', password: 'testpass123', role: 'member' }
     ]);
     event = await Event.create({
       title: 'Wedding Reception',
@@ -176,8 +176,8 @@ describeDb('Booking workflow API', () => {
   });
 
   test('another organizer cannot see or book on this event (403)', async () => {
-    expect((await auth('get', base(), otherOrganizer)).status).toBe(403);
-    const res = await auth('post', base(), otherOrganizer).send({ performerId: performer._id, startTime: '19:30' });
+    expect((await auth('get', base(), otherMember)).status).toBe(403);
+    const res = await auth('post', base(), otherMember).send({ performerId: performer._id, startTime: '19:30' });
     expect(res.status).toBe(403);
   });
 

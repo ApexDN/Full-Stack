@@ -253,7 +253,7 @@ export default function HomeDashboard() {
             <img src="/stitch/home/avatar.png" alt={user?.name || 'Organizer'} className="w-9 h-9 rounded-full object-cover border border-dark-outline-variant" />
             <div className="min-w-0">
               <p data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface" style={{ margin: 0 }}>{user?.name || 'Guest'}</p>
-              <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-on-surface-variant" style={{ margin: 0 }}>{user ? (user.role === 'organizer' ? 'Lead Producer' : user.role) : 'Not signed in'}</p>
+              <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-on-surface-variant" style={{ margin: 0 }}>{user ? (user.role === 'member' ? 'Lead Producer' : user.role) : 'Not signed in'}</p>
             </div>
           </div>
         </aside>

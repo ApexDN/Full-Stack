@@ -13,7 +13,8 @@ const mockEventState = {
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Event.js', () => ({
   Event: mockEventState,
@@ -183,10 +184,10 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, status: 'published', moderationStatus: 'approved' };
     mockEvent(event);
 
-    const organizer = userRecord({ id: ORGANIZER_ID, role: 'organizer' });
+    const organizer = userRecord({ id: ORGANIZER_ID, role: 'member' });
     const admin = userRecord({ id: ADMIN_ID, role: 'platform_admin' });
-    const other = userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' });
-    const attendee = userRecord({ id: ATTENDEE_ID, role: 'attendee' });
+    const other = userRecord({ id: OTHER_ORGANIZER_ID, role: 'member' });
+    const attendee = userRecord({ id: ATTENDEE_ID, role: 'member' });
 
     const organizerClient = await connectClient(organizer);
     const adminClient = await connectClient(admin);
@@ -200,12 +201,12 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     const organizerEvent = waitForEvent(organizerClient, 'cue.updated');
     const adminEvent = waitForEvent(adminClient, 'cue.updated');
     const noOtherEvent = assertNoEvent(otherClient, 'cue.updated');
-    const noAttendeeEvent = assertNoEvent(attendeeClient, 'cue.updated');
+    const noMemberEvent = assertNoEvent(attendeeClient, 'cue.updated');
 
     const payload = { eventId: EVENT_ID, cue: { _id: 'cue1' }, action: 'status' };
     emitDomain('cue.updated', payload);
 
-    const [organizerPayload, adminPayload] = await Promise.all([organizerEvent, adminEvent, noOtherEvent, noAttendeeEvent]);
+    const [organizerPayload, adminPayload] = await Promise.all([organizerEvent, adminEvent, noOtherEvent, noMemberEvent]);
     expect(organizerPayload).toMatchObject(payload);
     expect(adminPayload).toMatchObject(payload);
     expect(organizerPayload.timestamp).toEqual(expect.any(String));
@@ -215,12 +216,12 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
   it('delivers event.updated only to authorized users', async () => {
     const owner = userRecord({
       id: ORGANIZER_ID,
-      role: 'organizer'
+      role: 'member'
     });
 
     const other = userRecord({
       id: OTHER_ORGANIZER_ID,
-      role: 'organizer'
+      role: 'member'
     });
 
     const admin = userRecord({
@@ -271,8 +272,8 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, status: 'published', moderationStatus: 'approved' };
     mockEvent(event);
 
-    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'member' }));
 
     await expect(joinEvent(ownerClient, EVENT_ID)).resolves.toMatchObject({ ok: true });
     await expect(joinEvent(otherClient, EVENT_ID)).resolves.toMatchObject({ ok: false });
@@ -296,10 +297,10 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
     const event = { _id: EVENT_ID, organizerId: ORGANIZER_ID, venueId: VENUE_ID, status: 'published', moderationStatus: 'approved' };
     mockEvent(event);
 
-    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const ownerClient = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
     const hotelClient = await connectClient(userRecord({ id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: VENUE_ID }));
     const otherHotelClient = await connectClient(userRecord({ id: OTHER_HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: OTHER_VENUE_ID }));
-    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+    const otherClient = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'member' }));
 
     await expect(joinEvent(ownerClient, EVENT_ID)).resolves.toMatchObject({ ok: true });
 
@@ -322,24 +323,24 @@ describe('Socket.IO eventBus bridge (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('sends notification.new only to the targeted user room', async () => {
-    const attendee = userRecord({ id: ATTENDEE_ID, role: 'attendee' });
-    const organizer = userRecord({ id: ORGANIZER_ID, role: 'organizer' });
+    const attendee = userRecord({ id: ATTENDEE_ID, role: 'member' });
+    const organizer = userRecord({ id: ORGANIZER_ID, role: 'member' });
     const attendeeClient = await connectClient(attendee);
     const organizerClient = await connectClient(organizer);
 
     const attendeeEvent = waitForEvent(attendeeClient, 'notification.new');
-    const noOrganizerEvent = assertNoEvent(organizerClient, 'notification.new');
+    const noMemberEvent = assertNoEvent(organizerClient, 'notification.new');
 
     const payload = { eventId: 'evt1', userId: ATTENDEE_ID, message: 'Ticket ready' };
     emitDomain('notification.new', payload);
 
     const notification = await attendeeEvent;
-    await noOrganizerEvent;
+    await noMemberEvent;
     expect(notification).toMatchObject(payload);
   }, TEST_TIMEOUT_MS);
 
   it('does not broadcast untargeted notification.new events', async () => {
-    const organizer = userRecord({ id: ORGANIZER_ID, role: 'organizer' });
+    const organizer = userRecord({ id: ORGANIZER_ID, role: 'member' });
     const organizerClient = await connectClient(organizer);
 
     await assertNoEvent(organizerClient, 'notification.new');

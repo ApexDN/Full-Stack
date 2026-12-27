@@ -8,7 +8,7 @@ import { ok, fail } from '../utils/response.js';
 const router = Router({ mergeParams: true });
 const expenses = eventScopedCrud(Expense);
 
-router.use(protect, allowRoles('organizer', 'platform_admin'));
+router.use(protect, allowRoles('member', 'platform_admin'));
 
 // Send a notification after an expense is added, changed or deleted
 router.use((req, res, next) => {

@@ -17,7 +17,7 @@ const user = (role, n, extra) => User.create({ name: n, email: `${n}@t.com`, pas
 const get = (url, u) => request(app).get(url).set('Authorization', `Bearer ${jwt.sign({ id: u._id }, config.jwtSecret)}`);
 
 test('report and handoffs are scoped to their owners', async () => {
-  const org = await user('organizer', 'org');
+  const org = await user('member', 'org');
   const hotel = await Hotel.create({ name: 'H', location: 'L', contact: 'c', createdBy: org._id });
   const other = await Hotel.create({ name: 'O', location: 'L', contact: 'c', createdBy: org._id });
   const admin = await user('hotel_admin', 'a', { hotelId: hotel._id });

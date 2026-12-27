@@ -7,8 +7,8 @@ const router = Router({ mergeParams: true });
 
 router.use(protect, requireEventAccess);
 
-const read = allowRoles('organizer', 'platform_admin', 'hotel_admin');
-const write = allowRoles('organizer', 'platform_admin');
+const read = allowRoles('member', 'platform_admin', 'hotel_admin');
+const write = allowRoles('member', 'platform_admin');
 
 router.get('/', read, layoutController.list);
 router.get('/current', read, layoutController.getCurrent);

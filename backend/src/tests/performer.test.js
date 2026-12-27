@@ -27,7 +27,7 @@ describeDb('Performer CRUD API', () => {
   jest.setTimeout(120000);
 
   let organizer;
-  let otherOrganizer;
+  let otherMember;
   let admin;
   let attendee;
 
@@ -50,11 +50,11 @@ describeDb('Performer CRUD API', () => {
 
   beforeEach(async () => {
     await Promise.all([User.deleteMany({}), Performer.deleteMany({}), Event.deleteMany({})]);
-    [organizer, otherOrganizer, admin, attendee] = await User.create([
-      { name: 'Org One', email: 'org1@example.test', password: 'testpass123', role: 'organizer' },
-      { name: 'Org Two', email: 'org2@example.test', password: 'testpass123', role: 'organizer' },
+    [organizer, otherMember, admin, attendee] = await User.create([
+      { name: 'Org One', email: 'org1@example.test', password: 'testpass123', role: 'member' },
+      { name: 'Org Two', email: 'org2@example.test', password: 'testpass123', role: 'member' },
       { name: 'Admin', email: 'admin@example.test', password: 'testpass123', role: 'platform_admin' },
-      { name: 'Attendee', email: 'att@example.test', password: 'testpass123', role: 'attendee' }
+      { name: 'Member', email: 'att@example.test', password: 'testpass123', role: 'member' }
     ]);
   });
 
@@ -101,7 +101,7 @@ describeDb('Performer CRUD API', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.data.rating).toBe(5);
 
-    const denied = await auth('put', `/api/performers/${id}`, otherOrganizer).send({ rating: 1 });
+    const denied = await auth('put', `/api/performers/${id}`, otherMember).send({ rating: 1 });
     expect(denied.status).toBe(403);
   });
 
@@ -176,7 +176,7 @@ describeDb('Performer CRUD API', () => {
     });
 
     test('another organizer cannot get suggestions for this event (403)', async () => {
-      const res = await auth('get', `/api/events/${event._id}/performer-suggestions`, otherOrganizer);
+      const res = await auth('get', `/api/events/${event._id}/performer-suggestions`, otherMember);
       expect(res.status).toBe(403);
     });
 

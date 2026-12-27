@@ -75,7 +75,7 @@ function FloorPlanner({ mode }) {
     String(user?.hotelId) === String(hotelId);
   const canEdit = isHotelMode
     ? isAssignedHotelAdmin
-    : user?.role === "organizer" || user?.role === "platform_admin";
+    : user?.role === "member" || user?.role === "platform_admin";
   const readOnlyReason = !canEdit
     ? isHotelMode
       ? "Only the assigned hotel administrator can edit this hall layout."
@@ -86,7 +86,7 @@ function FloorPlanner({ mode }) {
   const eventHallId = eventInfo?.hallId?._id || eventInfo?.hallId || null;
   const isHotelEvent = !isHotelMode && Boolean(eventVenueId);
   const latestHandoff = handoffRequests[0] || null;
-  const canRequestHandoff = isHotelEvent && user?.role === "organizer";
+  const canRequestHandoff = isHotelEvent && user?.role === "member";
   const handoffReason = !canRequestHandoff
     ? "Only the event organizer can request a hotel handoff review."
     : latestHandoff?.status === "pending"

@@ -10,7 +10,8 @@ const mockEventState = { findOne: jest.fn() };
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Event.js', () => ({
   Event: mockEventState,
@@ -202,7 +203,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   });
 
   it('lets the event organizer join their own event room', async () => {
-    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
 
     const result = await emitWithAck(client, 'room:join', { eventId: EVENT_ID });
 
@@ -211,8 +212,8 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('denies another organizer and keeps them out of the event room', async () => {
-    const owner = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const other = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+    const owner = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const other = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'member' }));
 
     await expect(emitWithAck(owner, 'room:join', { eventId: EVENT_ID })).resolves.toMatchObject({ ok: true });
     await expect(emitWithAck(other, 'room:join', { eventId: EVENT_ID })).resolves.toEqual({
@@ -248,7 +249,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
 
   it('denies hotel_admin without a hotelId and attendees', async () => {
     const hotelAdmin = await connectClient(userRecord({ id: HOTEL_ADMIN_ID, role: 'hotel_admin' }));
-    const attendee = await connectClient(userRecord({ id: ATTENDEE_ID, role: 'attendee' }));
+    const attendee = await connectClient(userRecord({ id: ATTENDEE_ID, role: 'member' }));
 
     await expect(emitWithAck(hotelAdmin, 'room:join', { eventId: EVENT_ID })).resolves.toMatchObject({ ok: false });
     await expect(emitWithAck(attendee, 'room:join', { eventId: EVENT_ID })).resolves.toMatchObject({ ok: false });
@@ -256,7 +257,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('rejects invalid event IDs and raw room names without querying Event', async () => {
-    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
 
     for (const payload of [
       { eventId: 'not-an-object-id' },
@@ -288,7 +289,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('ignores client-supplied user/role fields when authorizing an event room', async () => {
-    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
 
     await expect(
       emitWithAck(client, 'room:join', {
@@ -305,7 +306,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('leaves only the authorized event room while keeping user/role rooms', async () => {
-    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
     await expect(emitWithAck(client, 'room:join', { eventId: EVENT_ID })).resolves.toMatchObject({ ok: true });
 
     const received = [];
@@ -318,7 +319,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
 
     expect(roomMembers(`event:${EVENT_ID}`)?.has(client.id)).toBe(false);
     expect(roomMembers(`user:${ORGANIZER_ID}`)?.has(client.id)).toBe(true);
-    expect(roomMembers('role:organizer')?.has(client.id)).toBe(true);
+    expect(roomMembers('role:member')?.has(client.id)).toBe(true);
 
     emitToEvent(EVENT_ID, 'cue.updated', { eventId: EVENT_ID, action: 'created' });
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -335,8 +336,8 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('delivers event-scoped payloads only to current event room members', async () => {
-    const owner = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const other = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'organizer' }));
+    const owner = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const other = await connectClient(userRecord({ id: OTHER_ORGANIZER_ID, role: 'member' }));
 
     await expect(emitWithAck(owner, 'room:join', { eventId: EVENT_ID })).resolves.toMatchObject({ ok: true });
 
@@ -349,7 +350,7 @@ describe('Socket.IO authorized event rooms (no DB)', () => {
 
   it('handles Event lookup errors without joining the room', async () => {
     mockEventState.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
-    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = await connectClient(userRecord({ id: ORGANIZER_ID, role: 'member' }));
 
     await expect(emitWithAck(client, 'room:join', { eventId: EVENT_ID })).resolves.toEqual({
       ok: false,

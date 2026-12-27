@@ -16,7 +16,7 @@ router.get(
   '/',
   protect,
   allowRoles(
-    'organizer',
+    'member',
     'platform_admin',
     'hotel_admin'
   ),

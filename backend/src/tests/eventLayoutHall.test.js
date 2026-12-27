@@ -10,7 +10,8 @@ const mockEmit = jest.fn();
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Event.js', () => ({
   Event: mockEventState,
@@ -48,7 +49,7 @@ const EVENTS = [
 ];
 
 const USERS = {
-  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'organizer', isActive: true },
+  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'member', isActive: true },
   [HOTEL_ADMIN_ID]: { _id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: VENUE_ID, isActive: true },
 };
 
@@ -171,7 +172,7 @@ describe('Event layout venue/hall separation (no DB)', () => {
     // Hotel admin can read via event access, but cannot write event layout
     const hotelWrite = await auth('post', base, HOTEL_ADMIN_ID).send({ items: [] });
     expect(hotelWrite.status).toBe(403);
-    // Organizer cannot write hall base layout (verified in hallLayout.test.js)
+    // Member cannot write hall base layout (verified in hallLayout.test.js)
     expect(layouts[0].eventId).toBe(EVENT_ID);
   });
 });
