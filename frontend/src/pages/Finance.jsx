@@ -27,6 +27,42 @@ const MENU = [
   ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', '/checkin'], ['Notifications', 'notifications', '/notifications']]]
 ];
 
+// Animations shared by my two screens
+export const motionCss = `
+@keyframes amashaIn { from { opacity:0; transform:translateY(10px); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
+.amasha-page { animation: amashaIn 350ms cubic-bezier(.22,1,.36,1) both }
+.amasha-page button { transition: transform .12s ease, opacity .15s ease, background-color .15s ease }
+.amasha-page button:active:not(:disabled) { transform: scale(.97) }
+.amasha-card { transition: transform .2s ease, box-shadow .2s ease }
+.amasha-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(125,57,235,.25) }
+@media (hover:hover) and (pointer:fine) { .amasha-page, .amasha-page * { cursor:none !important } }
+@media (prefers-reduced-motion: reduce) { .amasha-page { animation:none !important } .amasha-page button, .amasha-card { transition:none !important } }
+`;
+
+// Lets the team's scroll-top and pull-to-refresh follow this page's window scrolling
+export const scrollMarker = <div className="home-main-scroll" ref={(el) => el && Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => window.scrollY })} />;
+
+function useCountUp(target, duration = 900) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setValue(target || 0); return undefined; }
+    let raf;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / duration));
+      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return value;
+}
+
+function Money({ value }) {
+  return money(useCountUp(value));
+}
+
 export function Sidebar({ active, unread }) {
   return (
       <nav aria-label="Organizer navigation" style={{ width: 240, flexShrink: 0, padding: 16, background: c.panel, borderRight: `1px solid ${c.line}` }}>
@@ -128,8 +164,9 @@ export default function Finance() {
   };
 
   return (
-    <div style={{ display: 'flex', background: `radial-gradient(circle at 0 0, #35215a, transparent 45%), ${c.bg}`, color: c.text, minHeight: '100vh', fontFamily: '"Hanken Grotesk", sans-serif' }}>
-      <style>{'body { margin: 0 }'}</style>
+    <div className="amasha-page" style={{ display: 'flex', background: `radial-gradient(circle at 0 0, #35215a, transparent 45%), ${c.bg}`, color: c.text, minHeight: '100vh', fontFamily: '"Hanken Grotesk", sans-serif' }}>
+      <style>{'body { margin: 0 }' + motionCss}</style>
+      {scrollMarker}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
       <Sidebar active="/finance" />
@@ -151,16 +188,18 @@ export default function Finance() {
           {error && <p style={{ color: c.red }}>{error}</p>}
         </div>
 
+        {!summary && !error && <div className="anim-shimmer" style={{ height: 140 }}>Loading</div>}
+
         {summary && <>
-          <section style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-            {cards.map(([label, value, note, colour]) => <article key={label} style={box}>
+          <section className="anim-stagger" style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {cards.map(([label, value, note, colour]) => <article key={label} className="amasha-card" style={box}>
               <div style={{ color: c.muted }}>{label}</div>
-              <div style={{ ...head, fontSize: 28, margin: '6px 0', color: value < 0 ? c.red : colour }}>{money(value)}</div>
+              <div style={{ ...head, fontSize: 28, margin: '6px 0', color: value < 0 ? c.red : colour }}><Money value={value} /></div>
               <small style={{ color: c.muted }}>{note}</small>
             </article>)}
           </section>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+          <div className="anim-stagger" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
             <section style={{ ...box, flex: '1 1 260px' }}>
               <h2 style={head}>Budget vs. actual</h2>
               {categories.map((name, i) => {

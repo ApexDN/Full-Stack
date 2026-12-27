@@ -32,7 +32,7 @@ function Home() {
 
 // Smooth scroll-to-top on navigation/reload — only for Dulan's screens
 // (home/auth/console/tasks); other screens keep their own scroll behaviour.
-const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|events\/[^/]+\/(console|tasks)(\/|$))/;
+const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|finance|notifications|events\/[^/]+\/(console|tasks)(\/|$))/;
 function ScrollTopOnNav() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -165,7 +165,7 @@ function ProCursor() {
     };
     const onOver = (e) => {
       const t = e.target;
-      const interactive = t.closest && t.closest('a, button, input, select, textarea, [role="button"], label, .stitch-kpi, .stitch-approach-card, .stitch-template-card, tr');
+      const interactive = t.closest && t.closest('a, button, input, select, textarea, [role="button"], label, .stitch-kpi, .stitch-approach-card, .stitch-template-card, .amasha-card, tr');
       el.classList.toggle('hover', Boolean(interactive));
     };
     const onDown = (e) => {

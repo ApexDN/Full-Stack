@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import { Sidebar, c } from './Finance.jsx';
+import { Sidebar, c, motionCss, scrollMarker } from './Finance.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const pill = { padding: '10px 20px', borderRadius: 999, border: `1px solid ${c.line}`, background: c.panel, color: c.text, cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
@@ -19,6 +19,7 @@ export default function Notifications() {
   const [items, setItems] = useState([]);
   const [tab, setTab] = useState('all');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   async function api(path = '', method = 'GET') {
     const res = await fetch(`${API_URL}/notifications${path}`, {
@@ -35,6 +36,7 @@ export default function Notifications() {
       if (path) await api(path, 'PATCH');
       setItems(await api());
     } catch (err) { setError(err.message); }
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -48,8 +50,9 @@ export default function Notifications() {
   const shown = items.filter((n) => tab === 'all' || n.type === tab);
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', color: c.text, fontFamily: '"Hanken Grotesk", sans-serif', background: `radial-gradient(circle at 20% 10%, #35215a, transparent 45%), radial-gradient(circle at 100% 20%, #23281f, transparent 40%), ${c.bg}` }}>
-      <style>{'body { margin: 0 }'}</style>
+    <div className="amasha-page" style={{ display: 'flex', minHeight: '100vh', color: c.text, fontFamily: '"Hanken Grotesk", sans-serif', background: `radial-gradient(circle at 20% 10%, #35215a, transparent 45%), radial-gradient(circle at 100% 20%, #23281f, transparent 40%), ${c.bg}` }}>
+      <style>{'body { margin: 0 }' + motionCss}</style>
+      {scrollMarker}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
       <Sidebar active="/notifications" unread={unread} />
@@ -61,7 +64,7 @@ export default function Notifications() {
           </div>
         </header>
         <main style={{ maxWidth: 1000, margin: '0 auto', padding: 24 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div className="anim-stagger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', marginBottom: 4 }}>Notifications &amp; Auto-Email Log</h1>
               <p style={{ color: c.muted }}>Real-time stage cue dispatches, performer confirmations, and venue approvals.</p>
@@ -84,7 +87,8 @@ export default function Notifications() {
                 {to && <Link to={to} style={pill}>{action}</Link>}
               </article>;
             })}
-            {!error && !shown.length && <p style={{ padding: 30, margin: 0 }}>No notifications yet.</p>}
+            {loading && <div className="anim-shimmer" style={{ height: 90, margin: 30 }}>Loading</div>}
+            {!loading && !error && !shown.length && <p style={{ padding: 30, margin: 0 }}>No notifications yet.</p>}
           </section>
         </main>
       </div>
