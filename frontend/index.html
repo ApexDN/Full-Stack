@@ -29,7 +29,7 @@
       // Show the branded loader only on Dulan's screens (home/auth/console/tasks).
       (function () {
         var p = window.location.pathname;
-        var mine = p === '/' || /^\/(login|register|forgot-password|reset-password|console|tasks)(\/|$)/.test(p) || /^\/events\/[^/]+\/(console|tasks)(\/|$)/.test(p);
+        var mine = p === '/' || /^\/(login|register|forgot-password|reset-password|console|tasks|tickets|my-tickets|checkin)(\/|$)/.test(p) || /^\/events\/[^/]+\/(console|tasks)(\/|$)/.test(p);
         if (mine) {
           document.documentElement.classList.add('ems-mine');
           document.addEventListener('DOMContentLoaded', function () {

@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { c } from './Finance.jsx';
 import { API_URL, authHeaders, getUser } from '../auth.js';
+import './tickets.css';
 
 const box = { background: c.panel, border: `1px solid ${c.line}`, borderRadius: 16, padding: 24 };
 const input = { padding: 10, border: `1px solid ${c.line}`, borderRadius: 8, background: c.bg, color: c.text, width: '100%', boxSizing: 'border-box' };
 const primary = { padding: '12px 24px', border: 0, borderRadius: 999, background: '#D4FC62', color: '#1E2A00', fontWeight: 600, cursor: 'pointer' };
 const money = (n) => 'Rs. ' + Number(n || 0).toLocaleString();
 
-// Small helper: call the API and return json.data, or throw the backend's message
+// call the API and return json.data
 async function api(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, options);
   const json = await res.json().catch(() => ({}));
@@ -60,7 +61,7 @@ export default function BuyTickets() {
         })
       });
       setResult(data);
-      setTiers(await api(`/events/${eventId}/ticket-tiers`)); 
+      setTiers(await api(`/events/${eventId}/ticket-tiers`));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -69,7 +70,7 @@ export default function BuyTickets() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: c.bg, color: c.text, padding: 40, fontFamily: 'Hanken Grotesk, sans-serif' }}>
+    <main className="tix-root" style={{ minHeight: '100vh', background: c.bg, color: c.text, padding: 40, fontFamily: 'Hanken Grotesk, sans-serif' }}>
       <h1 style={{ fontFamily: 'Outfit, sans-serif', margin: 0 }}>Buy Tickets</h1>
       <p style={{ color: c.muted }}>Pick an event, choose a ticket tier and check out. Your QR passes appear in <Link to="/my-tickets" style={{ color: c.lime }}>My Tickets</Link>.</p>
 
@@ -83,12 +84,12 @@ export default function BuyTickets() {
 
         {eventId && tiers.length === 0 && <p style={{ color: c.muted }}>No tickets on sale for this event yet.</p>}
 
-        <div style={{ display: 'grid', gap: 12, margin: '16px 0' }}>
+        <div className="anim-stagger" style={{ display: 'grid', gap: 12, margin: '16px 0' }}>
           {tiers.map((t) => {
             const left = t.quantity - t.sold;
             const chosen = t._id === tierId;
             return (
-              <button key={t._id} type="button" disabled={left === 0} onClick={() => setTierId(t._id)}
+              <button key={t._id} className="tix-card" type="button" disabled={left === 0} onClick={() => setTierId(t._id)}
                 style={{ ...box, padding: 16, textAlign: 'left', cursor: left ? 'pointer' : 'not-allowed', color: c.text, opacity: left ? 1 : 0.5, borderColor: chosen ? c.lime : c.line }}>
                 <b style={{ fontSize: 18 }}>{t.name}</b> — {t.isFree ? 'Free' : money(t.price)}
                 <span style={{ float: 'right', color: left ? c.muted : c.red }}>{left ? `${left} left` : 'Sold out'}</span>
