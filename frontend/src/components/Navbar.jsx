@@ -32,7 +32,9 @@ export default function Navbar() {
   const path = location.pathname;
   const isConsoleRoute = path === '/console' || /^\/events\/[^/]+\/console\/?$/.test(path);
   const isEventSubroute = /^\/events\/[^/]+\/(console|tasks)\/?$/.test(path);
-  if (HIDDEN_EXACT.includes(path) || isConsoleRoute || isEventSubroute) return null;
+  // Full-screen floor planner screens manage their own sidebar and top bar.
+  const isFloorPlanRoute = /^\/(events\/[^/]+\/floor-plan|hotels\/[^/]+\/halls\/[^/]+\/layout)\/?$/.test(path);
+  if (HIDDEN_EXACT.includes(path) || isConsoleRoute || isEventSubroute || isFloorPlanRoute) return null;
 
   return (
     <header className="navbar">

@@ -1,8 +1,11 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import "./FloorPlanner.css";
 import FloorPlanCanvas from "../components/FloorPlanCanvas.jsx";
+import FloorPlannerSidebar from "../components/floorPlanner/FloorPlannerSidebar.jsx";
+import FloorPlannerTopBar from "../components/floorPlanner/FloorPlannerTopBar.jsx";
+import CanvasSettingsPanel from "../components/floorPlanner/CanvasSettingsPanel.jsx";
 import { API_URL, getToken, getUser } from "../auth.js";
 import {
   createEventLayout,
@@ -76,6 +79,7 @@ function FloorPlanner({ mode }) {
   const isHotelMode = mode === "hotel";
 
   const [objects, setObjects] = useState([]);
+  const [savedObjects, setSavedObjects] = useState([]);
   const [baseObjects, setBaseObjects] = useState([]);
   const [selectedObjectId, setSelectedObjectId] = useState(null);
   const [placementItem, setPlacementItem] = useState(null);
@@ -90,6 +94,7 @@ function FloorPlanner({ mode }) {
   const [dirty, setDirty] = useState(false);
   const [layoutId, setLayoutId] = useState(null);
   const [layoutStatus, setLayoutStatus] = useState("draft");
+  const [savedLayoutStatus, setSavedLayoutStatus] = useState("draft");
   const [eventInfo, setEventInfo] = useState(null);
   const [hallInfo, setHallInfo] = useState(null);
   const [baseStatus, setBaseStatus] = useState("not-applicable");
@@ -138,7 +143,9 @@ function FloorPlanner({ mode }) {
       setPlacementItem(null);
       setLayoutId(null);
       setLayoutStatus("draft");
+      setSavedLayoutStatus("draft");
       setObjects([]);
+      setSavedObjects([]);
       setBaseObjects([]);
       setBaseStatus(isHotelMode ? "not-applicable" : "not-loaded");
       setHandoffRequests([]);
@@ -152,7 +159,9 @@ function FloorPlanner({ mode }) {
           setHallInfo(data.hall || null);
           setCanvasWidth(Number(data.canvasWidth) || CANVAS_WIDTH);
           setCanvasHeight(Number(data.canvasHeight) || CANVAS_HEIGHT);
-          setObjects((data.items || []).map(toCanvasObject));
+          const hallObjects = (data.items || []).map(toCanvasObject);
+          setObjects(hallObjects);
+          setSavedObjects(hallObjects);
           setNotice(data.exists ? "Hall layout loaded." : "No saved hall layout yet. Start drawing and save.");
           if (isAssignedHotelAdmin) {
             try {
@@ -200,7 +209,10 @@ function FloorPlanner({ mode }) {
         if (layout) {
           setLayoutId(layout._id);
           setLayoutStatus(layout.status || "draft");
-          setObjects((layout.items || []).map(toCanvasObject));
+          setSavedLayoutStatus(layout.status || "draft");
+          const eventObjects = (layout.items || []).map(toCanvasObject);
+          setObjects(eventObjects);
+          setSavedObjects(eventObjects);
           if (!baseApplied) {
             if (layout.canvasWidth) setCanvasWidth(Number(layout.canvasWidth));
             if (layout.canvasHeight) setCanvasHeight(Number(layout.canvasHeight));
@@ -340,7 +352,9 @@ function FloorPlanner({ mode }) {
         items: objects.map(toLayoutItem),
       });
       const data = res.data || {};
-      setObjects((data.items || []).map(toCanvasObject));
+      const saved = (data.items || []).map(toCanvasObject);
+      setObjects(saved);
+      setSavedObjects(saved);
       setDirty(false);
       return data;
     }
@@ -360,9 +374,23 @@ function FloorPlanner({ mode }) {
     const data = res.data || {};
     setLayoutId(data._id || layoutId);
     setLayoutStatus(data.status || "draft");
-    setObjects((data.items || []).map(toCanvasObject));
+    setSavedLayoutStatus(data.status || "draft");
+    const saved = (data.items || []).map(toCanvasObject);
+    setObjects(saved);
+    setSavedObjects(saved);
     setDirty(false);
     return data;
+  }
+
+  function handleDiscard() {
+    if (!canEdit || !dirty || saving || sending || requestingHandoff) return;
+    setObjects(savedObjects);
+    setLayoutStatus(savedLayoutStatus);
+    setSelectedObjectId(null);
+    setPlacementItem(null);
+    setDirty(false);
+    setError("");
+    setNotice("Unsaved changes discarded.");
   }
 
   async function handleSave() {
@@ -482,86 +510,29 @@ function FloorPlanner({ mode }) {
 
   return (
     <div className="fp-app">
-      <aside className="fp-sidebar">
-        <div>
-          <Link to="/" className="fp-brand">
-            <div className="fp-brand-icon">E</div>
-            <div>
-              <strong>EventFlow</strong>
-              <span>EVENT MANAGEMENT</span>
-            </div>
-          </Link>
-
-          <p className="fp-workspace-label">WORKSPACE</p>
-          <nav className="fp-nav">
-            <Link to="/" className="fp-nav-item"><span>⌂</span>Dashboard</Link>
-            <a href="#planner" className="fp-nav-item active"><span>▦</span>Floor Planner</a>
-            <a href="#layout" className="fp-nav-item"><span>▤</span>Layout Details</a>
-          </nav>
-
-          <p className="fp-workspace-label">TOOLS</p>
-          <nav className="fp-nav">
-            <a href="#objects" className="fp-nav-item"><span>◇</span>Objects Library</a>
-            <a href="#settings" className="fp-nav-item"><span>⚙</span>Settings</a>
-          </nav>
-        </div>
-
-        <div className="fp-profile">
-          <div className="fp-avatar">U</div>
-          <div>
-            <strong>{user?.name || "Current User"}</strong>
-            <span>{isHotelMode ? "Hotel Admin" : "Event Organizer"}</span>
-          </div>
-        </div>
-      </aside>
+      <FloorPlannerSidebar user={user} isHotelMode={isHotelMode} />
 
       <main className="fp-main">
-        <header className="fp-header">
-          <div className="fp-breadcrumb">
-            <Link to="/">EventFlow</Link>
-            <span>/</span>
-            <span>{pageTitle}</span>
-          </div>
-
-          <div className="fp-header-actions">
-            <button
-              className="fp-btn fp-btn-secondary"
-              onClick={handleSave}
-              disabled={!canEdit || busy || loading}
-              title={!canEdit ? readOnlyReason : "Save current layout"}
-            >
-              {saving ? "Saving..." : !canEdit ? "Read only" : dirty ? "Save Draft" : "Saved"}
-            </button>
-            {isHotelEvent && (
-              <>
-                <button
-                  className="fp-btn fp-btn-secondary"
-                  onClick={handleSendToHotel}
-                  disabled={!canEdit || busy || loading || objects.length === 0}
-                  title={!canEdit ? readOnlyReason : "Save and send this layout to the hotel"}
-                >
-                  {sending ? "Sending..." : "Send to Hotel"}
-                </button>
-                <button
-                  className="fp-btn fp-btn-secondary"
-                  onClick={handleHandoffRequest}
-                  disabled={!canRequestHandoff || busy || loading || objects.length === 0 || latestHandoff?.status === "pending"}
-                  title={handoffReason}
-                >
-                  {requestingHandoff ? "Requesting..." : "Request Handoff"}
-                </button>
-              </>
-            )}
-            <button
-              className="fp-btn fp-btn-primary"
-              onClick={handleSave}
-              disabled={!canEdit || busy || loading}
-              title={!canEdit ? readOnlyReason : undefined}
-            >
-              {saveLabel}
-            </button>
-          </div>
-        </header>
+        <FloorPlannerTopBar
+          pageTitle={pageTitle}
+          isHotelEvent={isHotelEvent}
+          canEdit={canEdit}
+          readOnlyReason={readOnlyReason}
+          canRequestHandoff={canRequestHandoff}
+          handoffReason={handoffReason}
+          handoffPending={latestHandoff?.status === "pending"}
+          loading={loading}
+          busy={busy}
+          sending={sending}
+          requestingHandoff={requestingHandoff}
+          dirty={dirty}
+          objectsCount={objects.length}
+          saveLabel={saveLabel}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+          onSendToHotel={handleSendToHotel}
+          onHandoffRequest={handleHandoffRequest}
+        />
 
         <div className="fp-content">
           <section className="fp-page-heading">
@@ -860,6 +831,13 @@ function FloorPlanner({ mode }) {
                   )}
                 </section>
               )}
+
+              <CanvasSettingsPanel
+                showGrid={showGrid}
+                zoom={zoom}
+                onToggleGrid={() => setShowGrid((v) => !v)}
+                onZoom={(delta) => setZoom((z) => Math.min(2, Math.max(0.5, Number((z + delta).toFixed(2)))))}
+              />
 
               <section className="fp-panel fp-details-panel">
                 <div className="fp-panel-heading"><h2>Workspace Status</h2></div>
