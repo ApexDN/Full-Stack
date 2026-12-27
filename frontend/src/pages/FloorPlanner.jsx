@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import "./FloorPlanner.css";
@@ -26,6 +26,40 @@ import {
   toCanvasObject,
   toLayoutItem,
 } from "../lib/floorPlan.js";
+
+function useCountUpOnLoad(target, loading, duration = 900) {
+  const [value, setValue] = useState(0);
+  const startedRef = useRef(false);
+  const rafRef = useRef(0);
+
+  useEffect(() => {
+    if (loading) {
+      startedRef.current = false;
+      setValue(0);
+      return undefined;
+    }
+    if (startedRef.current) {
+      setValue(target);
+      return undefined;
+    }
+    startedRef.current = true;
+    if (!target || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target || 0);
+      return undefined;
+    }
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [target, loading, duration]);
+
+  return value;
+}
 
 function SummaryItem({ label, value }) {
   return (
@@ -419,9 +453,12 @@ function FloorPlanner({ mode }) {
     }
   }
 
-  const tableCount = objects.filter((object) => object.category === "table").length;
-  const seatingCount = objects.filter((object) => object.category === "seating").length;
-  const otherCount = objects.filter((object) => object.category === "venue").length;
+  const tableCountTarget = objects.filter((object) => object.category === "table").length;
+  const seatingCountTarget = objects.filter((object) => object.category === "seating").length;
+  const otherCountTarget = objects.filter((object) => object.category === "venue").length;
+  const tableCount = useCountUpOnLoad(tableCountTarget, loading);
+  const seatingCount = useCountUpOnLoad(seatingCountTarget, loading);
+  const otherCount = useCountUpOnLoad(otherCountTarget, loading);
 
   const pageTitle = isHotelMode ? "Hall Layout Designer" : "Event Floor Planner";
   const pageDescription = isHotelMode
@@ -580,7 +617,7 @@ function FloorPlanner({ mode }) {
                 <p>Available layout elements</p>
               </div>
 
-              <div className="fp-palette-list">
+              <div className="fp-palette-list fp-panel-stagger">
                 {PALETTE_ITEMS.map((item) => (
                   <button
                     type="button"
@@ -652,21 +689,29 @@ function FloorPlanner({ mode }) {
                 </div>
               </div>
 
-              <FloorPlanCanvas
-                objects={objects}
-                baseObjects={baseObjects}
-                selectedObjectId={selectedObjectId}
-                placementItem={placementItem}
-                onObjectSelect={handleObjectSelect}
-                onCanvasPlace={handleCanvasPlace}
-                onCanvasDeselect={() => setSelectedObjectId(null)}
-                onObjectUpdate={handleObjectUpdate}
-                canvasWidth={canvasWidth}
-                canvasHeight={canvasHeight}
-                zoom={zoom}
-                showGrid={showGrid}
-                panMode={toolMode === "move"}
-              />
+              {loading ? (
+                <div className="fp-canvas-loading" role="status" aria-live="polite">
+                  <div className="fp-shimmer fp-shimmer-line" />
+                  <div className="fp-shimmer fp-shimmer-canvas" />
+                  <p>Loading layout...</p>
+                </div>
+              ) : (
+                <FloorPlanCanvas
+                  objects={objects}
+                  baseObjects={baseObjects}
+                  selectedObjectId={selectedObjectId}
+                  placementItem={placementItem}
+                  onObjectSelect={handleObjectSelect}
+                  onCanvasPlace={handleCanvasPlace}
+                  onCanvasDeselect={() => setSelectedObjectId(null)}
+                  onObjectUpdate={handleObjectUpdate}
+                  canvasWidth={canvasWidth}
+                  canvasHeight={canvasHeight}
+                  zoom={zoom}
+                  showGrid={showGrid}
+                  panMode={toolMode === "move"}
+                />
+              )}
 
               <div className="fp-canvas-footer">
                 <div className="fp-legend">
@@ -678,7 +723,7 @@ function FloorPlanner({ mode }) {
               </div>
             </section>
 
-            <aside className="fp-right-column">
+            <aside className="fp-right-column fp-panel-stagger">
               <section className="fp-panel fp-details-panel">
                 <div className="fp-panel-heading">
                   <h2>Properties</h2>
