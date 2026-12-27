@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { Sidebar, c } from './Finance.jsx';
 import { API_URL, authHeaders, fetchMyEvents, getUser } from '../auth.js';
+import './tickets.css';
 
 const box = { background: c.panel, border: `1px solid ${c.line}`, borderRadius: 16, padding: 24 };
 const input = { padding: 12, border: `1px solid ${c.line}`, borderRadius: 8, background: c.bg, color: c.text, width: '100%', boxSizing: 'border-box', fontSize: 16 };
@@ -16,7 +17,7 @@ const LOOK = {
 
 export default function GateCheckin() {
   const user = getUser();
-  const allowed = user && ['organizer', 'platform_admin'].includes(user.role);
+  const allowed = user && ['member', 'organizer', 'platform_admin'].includes(user.role);
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
   const [summary, setSummary] = useState(null);
@@ -66,7 +67,7 @@ export default function GateCheckin() {
   }
 
   if (!allowed) {
-    return <main style={{ minHeight: '100vh', background: c.bg, color: c.text, padding: 40 }}>
+    return <main className="tix-root" style={{ minHeight: '100vh', background: c.bg, color: c.text, padding: 40 }}>
       <p>Gate check-in is for organizers and platform admins only. Please log in with an organizer account.</p>
     </main>;
   }
@@ -76,7 +77,7 @@ export default function GateCheckin() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: c.bg, color: c.text, fontFamily: 'Hanken Grotesk, sans-serif' }}>
       <Sidebar active="/checkin" />
-      <main style={{ flex: 1, padding: 40 }}>
+      <main className="tix-root" style={{ flex: 1, padding: 40 }}>
         <h1 style={{ fontFamily: 'Outfit, sans-serif', margin: 0 }}>Gate Check-in</h1>
         <p style={{ color: c.muted }}>Scan the attendee's QR pass, or type the ticket code if the camera can't read it.</p>
 
@@ -86,9 +87,9 @@ export default function GateCheckin() {
         </select>
 
         {summary && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, margin: '24px 0', maxWidth: 900 }}>
+          <div className="anim-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, margin: '24px 0', maxWidth: 900 }}>
             {[['Checked in', summary.checkIns], ['Tickets sold', summary.sold], ['Remaining', summary.remaining], ['Revenue', 'Rs. ' + summary.revenue.toLocaleString()]].map(([k, v]) => (
-              <div key={k} style={box}><p style={{ color: c.muted, margin: 0, fontSize: 13 }}>{k}</p><b style={{ fontSize: 26 }}>{v}</b></div>
+              <div key={k} className="tix-card" style={box}><p style={{ color: c.muted, margin: 0, fontSize: 13 }}>{k}</p><b style={{ fontSize: 26 }}>{v}</b></div>
             ))}
           </div>
         )}

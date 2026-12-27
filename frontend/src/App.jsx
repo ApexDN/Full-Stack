@@ -32,7 +32,7 @@ function Home() {
 
 // Smooth scroll-to-top on navigation/reload — only for Dulan's screens
 // (home/auth/console/tasks); other screens keep their own scroll behaviour.
-const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|events\/[^/]+\/(console|tasks)(\/|$))/;
+const MY_ROUTE = /^\/($|login|register|forgot-password|reset-password|console|tasks(\/|$)|events\/[^/]+\/(console|tasks)(\/|$)|tickets(\/|$)|my-tickets(\/|$))/;
 function ScrollTopOnNav() {
   const { pathname } = useLocation();
   useEffect(() => {
