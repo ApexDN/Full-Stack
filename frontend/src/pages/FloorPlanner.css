@@ -15,12 +15,10 @@
   from {
     opacity: 0;
     transform: translateY(10px);
-    filter: blur(6px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
@@ -50,6 +48,7 @@
 .fp-panel-stagger > *:nth-child(5) { animation-delay: 280ms; }
 .fp-panel-stagger > *:nth-child(6) { animation-delay: 340ms; }
 .fp-panel-stagger > *:nth-child(7) { animation-delay: 400ms; }
+.fp-panel-stagger > *:nth-child(8) { animation-delay: 460ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .fp-app,
@@ -153,10 +152,30 @@
   transition: 0.15s ease;
 }
 
+button.fp-nav-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
 .fp-nav-item:hover,
 .fp-nav-item.active {
   background: var(--fp-surface-high);
   color: var(--fp-purple);
+}
+
+.fp-nav-item:focus-visible {
+  outline: 2px solid var(--fp-purple);
+  outline-offset: 2px;
+}
+
+#planner,
+#layout,
+#objects,
+#settings {
+  scroll-margin-top: 20px;
 }
 
 .fp-profile {
@@ -656,6 +675,54 @@
   overflow-wrap: anywhere;
 }
 
+.fp-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #302b37;
+  font-size: 11px;
+}
+
+.fp-setting-row:last-child {
+  border-bottom: none;
+}
+
+.fp-setting-row > span {
+  color: var(--fp-muted);
+}
+
+.fp-setting-toggle {
+  min-width: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--fp-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fp-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fp-setting-toggle.active {
+  background: var(--fp-lime);
+  border-color: var(--fp-lime);
+  color: #1e2a00;
+}
+
+.fp-setting-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fp-setting-zoom strong {
+  min-width: 38px;
+  text-align: center;
+  font-size: 11px;
+}
+
 .fp-status-locked {
   color: var(--fp-lime);
 }
@@ -751,7 +818,7 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .fp-canvas-placeholder {
+  .fp-canvas-loading {
     min-height: 350px;
   }
 }
