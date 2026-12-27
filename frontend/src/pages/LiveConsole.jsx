@@ -75,6 +75,7 @@ export default function LiveConsole() {
   const [form, setForm] = useState({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
   const [performers, setPerformers] = useState([]);
   const [selectedPerformerId, setSelectedPerformerId] = useState('');
+  const [draggingId, setDraggingId] = useState('');
 
   async function loadCues(id = eventId) {
     const cleanId = (id || '').trim();
@@ -143,6 +144,57 @@ export default function LiveConsole() {
       setError(err.message);
     } finally {
       setSendingId('');
+    }
+  }
+
+  async function deleteCue(cue) {
+    const id = (loadedEventId || eventId).trim();
+    if (!id || !cue) return;
+    if (!window.confirm(`Delete cue "${cue.title}"?`)) return;
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/events/${id}/cues/${cue._id}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.success === false) throw new Error(body.message || 'Could not delete cue');
+      setCues((prev) => prev.filter((c) => c._id !== cue._id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleCueDrop(targetCue) {
+    const id = (loadedEventId || eventId).trim();
+    if (!id || !draggingId || !targetCue || draggingId === targetCue._id) return;
+    const source = cues.find((c) => c._id === draggingId);
+    if (!source) { setDraggingId(''); return; }
+    const sourceStart = targetCue.startTime;
+    const targetStart = source.startTime;
+    setError('');
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(`${API_URL}/events/${id}/cues/${source._id}`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ startTime: sourceStart })
+        }),
+        fetch(`${API_URL}/events/${id}/cues/${targetCue._id}`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ startTime: targetStart })
+        })
+      ]);
+      const b1 = await r1.json().catch(() => ({}));
+      const b2 = await r2.json().catch(() => ({}));
+      if (!r1.ok || b1.success === false) throw new Error(b1.message || 'Could not reorder cue');
+      if (!r2.ok || b2.success === false) throw new Error(b2.message || 'Could not reorder cue');
+      setCues((prev) => prev.map((c) => c._id === b1.data._id ? b1.data : c._id === b2.data._id ? b2.data : c).sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDraggingId('');
     }
   }
 
@@ -502,9 +554,14 @@ export default function LiveConsole() {
                         <button
                           key={cue._id}
                           type="button"
+                          draggable
+                          onDragStart={() => setDraggingId(cue._id)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => { e.stopPropagation(); handleCueDrop(cue); }}
+                          onDragEnd={() => setDraggingId('')}
                           className={`stitch-block ${blockClass(cue)}`}
-                          style={blockStyle(cue)}
-                          title={`${cue.title} · ${cue.status || 'Scheduled'}`}
+                          style={{ ...blockStyle(cue), opacity: draggingId === cue._id ? 0.55 : 1, cursor: 'grab' }}
+                          title={`${cue.title} · ${cue.status || 'Scheduled'} (drag to reorder)`}
                           onClick={() => updateStatus(cue, cue.status === 'Completed' ? 'In Progress' : 'Completed')}
                         >
                           <div className="t">{fmtRange(cue)}</div>
@@ -525,7 +582,7 @@ export default function LiveConsole() {
               </div>
 
               <div className="stitch-cal-foot">
-                <span>Drag a cue in · click a block to complete / reopen</span>
+                <span>Drag a cue card to reorder · click block to complete/reopen · delete from cue cards</span>
                 <span style={{ fontFamily: 'Geist Mono, monospace' }}>15-min snap</span>
               </div>
             </section>
@@ -546,11 +603,20 @@ export default function LiveConsole() {
                 </div>
               </section>
 
-              {upcoming.slice(0, 3).map((cue, idx) => {
+              {upcoming.slice(0, 6).map((cue, idx) => {
                 const badge = reminderBadge(cue, now);
                 const img = idx === 0 ? '/stitch/live/image_4.png' : '/stitch/live/image_5.png';
                 return (
-                  <article key={cue._id} className={`stitch-approach${idx === 0 ? ' next' : ''}`}>
+                  <article
+                    key={cue._id}
+                    className={`stitch-approach${idx === 0 ? ' next' : ''}`}
+                    draggable
+                    onDragStart={() => setDraggingId(cue._id)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => handleCueDrop(cue)}
+                    onDragEnd={() => setDraggingId('')}
+                    style={{ opacity: draggingId === cue._id ? 0.55 : 1, cursor: 'grab' }}
+                  >
                     <div className="stitch-approach-head">
                       <span className="stitch-approach-time">{fmtTime(new Date(cue.startTime))} · IN {Math.max(0, Math.round((new Date(cue.startTime).getTime() - nowMs) / 60000))} MIN</span>
                       <span className={`stitch-email-badge ${badge.cls}`}>{badge.label}</span>
@@ -582,6 +648,14 @@ export default function LiveConsole() {
                         onClick={() => sendCueEmail(cue)}
                       >
                         {sendingId === cue._id ? 'Sending…' : 'Send Email'}
+                      </button>
+                      <button
+                        type="button"
+                        className="stitch-demo-btn"
+                        style={{ borderColor: '#ba1a1a', color: '#ffb4ab' }}
+                        onClick={() => deleteCue(cue)}
+                      >
+                        Delete
                       </button>
                     </div>
                     {Array.isArray(cue.dispatchLog) && cue.dispatchLog.length > 0 ? (
