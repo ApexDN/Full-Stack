@@ -5,3 +5,100 @@
 .hotel-ui button, .hotel-ui input, .hotel-ui select, .hotel-ui textarea { color: inherit; margin: 0; }
 .hotel-ui button { background: transparent; cursor: pointer; padding: 0; }
 .hotel-ui table { border-collapse: collapse; }
+
+/* Staggered card entrance */
+.hotel-ui .anim-stagger > * {
+  animation: hotelCardIn 350ms ease both;
+}
+
+.hotel-ui .anim-stagger > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.hotel-ui .anim-stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.hotel-ui .anim-stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.hotel-ui .anim-stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+@keyframes hotelCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Card hover interaction */
+@media (hover: hover) and (pointer: fine) {
+  .hotel-ui .hotel-card {
+    transition: transform 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .hotel-ui .hotel-card:hover {
+    transform: translateY(-2px);
+    border-color: #D3BBFF;
+  }
+}
+
+/* Button press interaction */
+.hotel-ui button {
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+
+.hotel-ui button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Loading shimmer */
+.hotel-ui .anim-shimmer {
+  background: linear-gradient(
+    90deg,
+    #2C2833 25%,
+    #40394A 37%,
+    #2C2833 63%
+  );
+  background-size: 800px 100%;
+  animation: hotelShimmer 1.5s infinite linear;
+}
+
+@keyframes hotelShimmer {
+  from {
+    background-position: -800px 0;
+  }
+  to {
+    background-position: 800px 0;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .hotel-ui,
+  .hotel-ui * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Disable ambient lights when printing */
+@media print {
+  .stitch-root::before,
+  .stitch-root::after {
+    display: none !important;
+    animation: none !important;
+  }
+}
+

@@ -2,8 +2,47 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import HandoffQueue from './components/HandoffQueue.jsx';
-
 import { API_URL } from './auth.js';
+import './hotel.css';
+
+// Count-up animation for dashboard statistics only
+function CountUpNumber({ value }) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const target = Number(value);
+
+    if (!Number.isFinite(target)) {
+      setCount(0);
+      return;
+    }
+
+    const duration = 1200;
+    const startTime = performance.now();
+    let frameId;
+
+    const animate = (currentTime) => {
+      const progress = Math.min(
+        (currentTime - startTime) / duration,
+        1
+      );
+
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+
+      setCount(Math.round(target * easedProgress));
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
+
+    frameId = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(frameId);
+  }, [value]);
+
+  return <>{count.toLocaleString()}</>;
+}
 
 function HotelAdminDashboard({ onLogout }) {
   const navigate = useNavigate();
@@ -70,19 +109,22 @@ function HotelAdminDashboard({ onLogout }) {
   const summaryCards = [
     {
       label: 'Total Ballrooms',
-      value: hallSummary?.totalHalls ?? '—',
+      value: hallSummary?.totalHalls,
+      countUp: true,
       description: 'Registered halls',
       color: '#C5FE32',
     },
     {
       label: 'Total Hall Capacity',
-      value: hallSummary?.totalCapacity?.toLocaleString() ?? '—',
+      value: hallSummary?.totalCapacity,
+      countUp: true,
       description: 'Maximum guest capacity',
       color: '#E8DFEE',
     },
     {
       label: 'Available Menus',
-      value: menuSummary?.totalMenus ?? '—',
+      value: menuSummary?.totalMenus,
+      countUp: true,
       description: 'Registered banquet menus',
       color: '#FFB783',
     },
@@ -94,13 +136,14 @@ function HotelAdminDashboard({ onLogout }) {
               menuSummary.averagePricePerPerson
             ).toLocaleString()}`
           : '—',
+      countUp: false,
       description: 'Price per person',
       color: '#D3BBFF',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#100D16] text-[#E8DFEE] flex flex-col md:flex-row">
+    <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-[#E8DFEE] flex flex-col md:flex-row">
 
       {/* Sidebar */}
       <aside className="w-full md:w-60 shrink-0 bg-[#100D16] border-r border-[#4A4455] p-5 flex flex-col justify-between">
@@ -229,7 +272,7 @@ function HotelAdminDashboard({ onLogout }) {
 
           {/* Loading */}
           {loading && (
-            <div className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-8 text-center">
+            <div className="anim-shimmer bg-[#1E1A24] border border-[#4A4455] rounded-xl p-8 text-center">
               <p className="text-[#D3BBFF]">
                 Loading hotel dashboard...
               </p>
@@ -260,11 +303,11 @@ function HotelAdminDashboard({ onLogout }) {
           {!loading && !error && dashboard && (
             <>
               {/* Summary Cards */}
-              <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <section className="anim-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {summaryCards.map((card) => (
                   <article
                     key={card.label}
-                    className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
+                    className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
                   >
                     <p className="text-sm text-[#968DA1]">
                       {card.label}
@@ -274,7 +317,13 @@ function HotelAdminDashboard({ onLogout }) {
                       className="font-heading text-2xl font-bold mt-2"
                       style={{ color: card.color }}
                     >
-                      {card.value}
+                      {card.countUp &&
+                      card.value !== undefined &&
+                      Number.isFinite(Number(card.value)) ? (
+                        <CountUpNumber value={card.value} />
+                      ) : (
+                        card.value ?? '—'
+                      )}
                     </h2>
 
                     <p className="text-xs text-[#968DA1] mt-2">
@@ -285,7 +334,7 @@ function HotelAdminDashboard({ onLogout }) {
               </section>
 
               {/* Hotel Information */}
-              <section className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
+              <section className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
                 <div className="flex flex-wrap justify-between items-center gap-3">
                   <div>
                     <h2 className="font-semibold text-lg">
@@ -353,7 +402,7 @@ function HotelAdminDashboard({ onLogout }) {
               {/* Ballroom Summary */}
               <section
                 id="ballrooms"
-                className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
+                className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
               >
                 <div className="flex flex-wrap justify-between items-center gap-3">
                   <div>
@@ -375,7 +424,7 @@ function HotelAdminDashboard({ onLogout }) {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-                  <div className="bg-[#2C2833] rounded-lg p-4">
+                  <div className="hotel-card bg-[#2C2833] rounded-lg p-4">
                     <p className="text-sm text-[#968DA1]">
                       Registered Halls
                     </p>
@@ -385,7 +434,7 @@ function HotelAdminDashboard({ onLogout }) {
                     </p>
                   </div>
 
-                  <div className="bg-[#2C2833] rounded-lg p-4">
+                  <div className="hotel-card bg-[#2C2833] rounded-lg p-4">
                     <p className="text-sm text-[#968DA1]">
                       Total Capacity
                     </p>
@@ -397,7 +446,7 @@ function HotelAdminDashboard({ onLogout }) {
                 </div>
               </section>
 
-              {/* Layout Handoffs */}
+              {/* Layout Handoffs - intentionally static */}
               <section
                 id="approvals"
                 className="bg-[#1E1A24] border border-[#4A4455] rounded-xl overflow-hidden"

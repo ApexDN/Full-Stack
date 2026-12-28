@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { API_URL } from '../auth.js';
+import '../hotel.css';
 
 const emptyMenu = {
   name: '',
@@ -237,17 +238,17 @@ export default function MenuManagement() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#100D16] text-white flex items-center justify-center">
-        Loading Menu Management...
+      <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-white flex items-center justify-center">
+        <div className="anim-shimmer rounded-xl p-8">Loading Menu Management...</div>
       </div>
     );
   }
 
   if (!hotelId) {
     return (
-      <div className="min-h-screen bg-[#100D16] text-white p-8">
+      <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-white p-8">
         <h1 className="text-2xl font-bold mb-4">Menu Management</h1>
-        <div className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
+        <div className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
           <p className="text-red-300">{message}</p>
           <button
             onClick={() => {
@@ -265,7 +266,7 @@ export default function MenuManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-[#100D16] text-[#E8DFEE]">
+    <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-[#E8DFEE]">
       <main className="max-w-7xl mx-auto p-5 md:p-8 space-y-8">
         <header className="flex flex-wrap justify-between items-center gap-4">
           <div>
@@ -292,13 +293,13 @@ export default function MenuManagement() {
           </div>
         )}
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
+        <section className="anim-stagger grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
             <p className="text-sm text-[#968DA1]">Total Menus</p>
             <h2 className="text-3xl font-bold mt-3">{menus.length}</h2>
           </div>
 
-          <div className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
+          <div className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
             <p className="text-sm text-[#968DA1]">
               Average Price Per Person
             </p>
@@ -330,7 +331,7 @@ export default function MenuManagement() {
           {showForm && (
             <form
               onSubmit={saveMenu}
-              className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-6 space-y-5"
+              className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-6 space-y-5"
             >
               <h3 className="text-lg font-semibold">
                 {editingId ? 'Edit Menu' : 'Create New Menu'}
@@ -487,11 +488,11 @@ export default function MenuManagement() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="anim-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {filteredMenus.map((menu) => (
                 <article
                   key={menu._id}
-                  className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
+                  className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
                 >
                   <div className="flex justify-between items-start gap-3">
                     <h3 className="text-lg font-semibold">{menu.name}</h3>

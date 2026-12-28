@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 import { API_URL, authHeaders, getUser } from "../auth.js";
+import "../hotel.css";
 
 
 const apiRequest = async (endpoint, options = {}) => {
@@ -376,15 +377,17 @@ export default function HotelManagement() {
 
   if (loading || !hotel._id) {
     return (
-      <div className="min-h-screen bg-[#100D16] text-[#E8DFEE] p-8">
-        <p role="status">{loading ? "Loading Hotel Management..." : message}</p>
+      <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-[#E8DFEE] p-8">
+        <div className={loading ? "anim-shimmer rounded-xl p-6" : ""}>
+          <p role="status">{loading ? "Loading Hotel Management..." : message}</p>
+        </div>
         {!loading && <a className="underline" href="/login">Go to login</a>}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#100D16] text-[#E8DFEE]">
+    <div className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-[#E8DFEE]">
       <main className="max-w-7xl mx-auto p-5 md:p-8 space-y-8">
 
         {/* PAGE HEADER */}
@@ -418,7 +421,7 @@ export default function HotelManagement() {
 
         {/* SUMMARY CARDS */}
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section className="anim-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[
             ["Total Ballrooms", hotel.halls.length],
             ["Total Guest Capacity", totalCapacity.toLocaleString()],
@@ -427,7 +430,7 @@ export default function HotelManagement() {
           ].map(([label, value]) => (
             <div
               key={label}
-              className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
+              className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
             >
               <p className="text-sm text-[#968DA1]">{label}</p>
               <h2 className="text-3xl font-bold mt-3">{value}</h2>
@@ -437,7 +440,7 @@ export default function HotelManagement() {
 
         {/* HOTEL INFORMATION */}
 
-        <section className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-6">
+        <section className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-6">
           <div className="flex justify-between items-center gap-4 mb-6">
             <div>
               <h2 className="text-xl font-semibold">
@@ -672,11 +675,11 @@ export default function HotelManagement() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="anim-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {filteredHalls.map((hall) => (
               <article
                 key={hall.id}
-                className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
+                className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5"
               >
                 <div className="flex justify-between items-start gap-3">
                   <h3 className="text-lg font-semibold">{hall.name}</h3>

@@ -1,5 +1,6 @@
 
 import React, { useMemo, useState } from "react";
+import "../hotel.css";
 
 const localDate = (date) => {
   const year = date.getFullYear();
@@ -71,7 +72,7 @@ export default function AvailabilityCalendar({
   const today = localDate(new Date());
 
   return (
-    <section className="max-w-4xl mx-auto w-full bg-[#1E1A24] border border-[#4A4455] rounded-xl p-4 md:p-5 space-y-4">
+    <section className="hotel-ui stitch-root hotel-card max-w-4xl mx-auto w-full bg-[#1E1A24] border border-[#4A4455] rounded-xl p-4 md:p-5 space-y-4">
 
       {/* HEADER */}
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -157,7 +158,7 @@ export default function AvailabilityCalendar({
               disabled={!day}
               onClick={() => day && setSelectedDate(date)}
               className={`
-                min-h-14 sm:min-h-16 rounded-md border p-1.5 text-left transition
+                hotel-calendar-day min-h-14 sm:min-h-16 rounded-md border p-1.5 text-left transition
                 ${!day ? "border-transparent" : "border-[#4A4455]"}
                 ${isSelected ? "bg-[#26391C] border-[#C5FE32]" : "bg-[#100D16]"}
                 ${day ? "hover:border-[#C5FE32]" : ""}
@@ -221,11 +222,11 @@ export default function AvailabilityCalendar({
             No active bookings for this date. The selected ballroom is available.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="anim-stagger space-y-2">
             {selectedBookings.map((booking) => (
               <div
                 key={booking.id}
-                className="bg-[#100D16] border border-[#4A4455] rounded-lg p-3"
+                className="hotel-card bg-[#100D16] border border-[#4A4455] rounded-lg p-3"
               >
                 <div className="flex flex-wrap justify-between gap-2">
                   <div>

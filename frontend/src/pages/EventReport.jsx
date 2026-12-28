@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { API_URL, authHeaders } from '../auth.js';
+import '../hotel.css';
 
 // null means the value is missing, which the table shows as "Not available" (not as zero)
 const money = (n) => (n == null ? null : `LKR ${Number(n).toLocaleString()}`);
@@ -23,17 +24,33 @@ export default function EventReport() {
       setError(err.message);
     }
   }, [eventId]);
+
   useEffect(() => { load(); }, [load]);
 
   const shell = (content) => (
-    <main className="min-h-screen bg-[#100D16] text-[#E8DFEE] p-5 md:p-8">
+    <main className="hotel-ui stitch-root min-h-screen bg-[#100D16] text-[#E8DFEE] p-5 md:p-8">
       <div className="max-w-3xl mx-auto space-y-5">{content}</div>
     </main>
   );
+
   const button = 'border border-[#4A4455] rounded-full px-4 py-2 text-sm';
 
-  if (error) return shell(<><p role="alert">{error}</p><button className={button} onClick={load}>Retry</button></>);
-  if (!report) return shell(<p>Loading report…</p>);
+  if (error) {
+    return shell(
+      <>
+        <p role="alert">{error}</p>
+        <button className={button} onClick={load}>Retry</button>
+      </>
+    );
+  }
+
+  if (!report) {
+    return shell(
+      <div className="anim-shimmer rounded-xl p-6" role="status">
+        Loading report…
+      </div>
+    );
+  }
 
   // Any part of the report can be missing, so never read through null
   const event = report.event ?? {};
@@ -65,26 +82,31 @@ export default function EventReport() {
   return shell(
     <>
       <style>{'@media print { .navbar, .no-print { display: none !important; } .stitch-root { position: static !important; overflow: visible !important; } .hotel-ui, .hotel-ui * { color: #000 !important; background: #fff !important; } }'}</style>
+
       <h1 className="text-3xl font-bold">{event.title ?? 'Event'} report</h1>
+
       <p className="no-print flex gap-3">
         <button className={button} onClick={() => window.print()}>Print</button>
         <button className={button} onClick={download}>Download CSV</button>
       </p>
-      {sections.map(([name, rows], i) => (
-        <section key={name} className="bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
-          <h2 className="text-xl font-semibold text-[#D3BBFF] mb-3">{name}</h2>
-          <table className="w-full">
-            <tbody>
-              {rows.map(([label, value], j) => (
-                <tr key={`${i}-${j}`} className="border-t border-[#4A4455]">
-                  <th className="text-left p-2 w-2/5 font-normal text-[#968DA1]">{label}</th>
-                  <td className="p-2">{value ?? 'Not available'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
+
+      <div className="anim-stagger space-y-5">
+        {sections.map(([name, rows], i) => (
+          <section key={name} className="hotel-card bg-[#1E1A24] border border-[#4A4455] rounded-xl p-5">
+            <h2 className="text-xl font-semibold text-[#D3BBFF] mb-3">{name}</h2>
+            <table className="w-full">
+              <tbody>
+                {rows.map(([label, value], j) => (
+                  <tr key={`${i}-${j}`} className="border-t border-[#4A4455]">
+                    <th className="text-left p-2 w-2/5 font-normal text-[#968DA1]">{label}</th>
+                    <td className="p-2">{value ?? 'Not available'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </div>
     </>
   );
 }
