@@ -78,6 +78,12 @@ const eventSchema = new mongoose.Schema({
 
   venueId: ref('Hotel'),
 
+  venueType: {
+    type: String,
+    enum: ['hotel', 'own'],
+    default: null
+  },
+
   hallId: {
     type: mongoose.Schema.Types.ObjectId,
     default: null
@@ -147,7 +153,6 @@ export function publishErrors(event) {
     'date',
     'startTime',
     'endTime',
-    'venueId',
     'guestCount'
   ];
 
@@ -155,6 +160,10 @@ export function publishErrors(event) {
     if (!event[field]) {
       errors.push(field + ' is required');
     }
+  }
+
+  if (!event.venueId && event.venueType !== 'own') {
+    errors.push('venueId is required');
   }
 
   if (
@@ -181,6 +190,20 @@ eventSchema.pre('validate', function (next) {
     this.invalidate(
       'endTime',
       'End time must be after start time on the same day'
+    );
+  }
+
+  if (this.venueType === 'own' && this.venueId) {
+    this.invalidate(
+      'venueType',
+      'Own-place events cannot be linked to a hotel'
+    );
+  }
+
+  if (this.venueType === 'hotel' && !this.venueId) {
+    this.invalidate(
+      'venueId',
+      'Select a hotel venue'
     );
   }
 
