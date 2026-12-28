@@ -297,33 +297,47 @@
   content: "";
   position: fixed;
   border-radius: 50%;
-  filter: blur(40px);
+  filter: blur(28px);
   pointer-events: none;
   z-index: 0;
   will-change: transform;
 }
 .stitch-root::before {
-  width: 520px; height: 520px;
+  width: 560px; height: 560px;
   top: -120px; left: -80px;
-  background: radial-gradient(circle at 30% 30%, rgba(125,57,235,.55), rgba(125,57,235,.08) 60%, transparent 72%);
-  animation: stitchFloatA 16s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 30% 30%, rgba(125,57,235,.78), rgba(125,57,235,.18) 58%, transparent 72%);
+  animation: stitchFloatA 8s ease-in-out infinite alternate;
 }
 .stitch-root::after {
-  width: 420px; height: 420px;
+  width: 480px; height: 480px;
   right: -60px; bottom: 8%;
-  background: radial-gradient(circle at 70% 40%, rgba(197,254,50,.28), rgba(197,254,50,.05) 58%, transparent 72%);
-  animation: stitchFloatB 20s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 70% 40%, rgba(197,254,50,.45), rgba(197,254,50,.10) 56%, transparent 72%);
+  animation: stitchFloatB 10s ease-in-out infinite alternate;
 }
 @keyframes stitchFloatA {
   0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(18vw, 12vh) scale(1.08); }
-  100% { transform: translate(8vw, 28vh) scale(0.96); }
+  35%  { transform: translate(22vw, 14vh) scale(1.12); }
+  70%  { transform: translate(10vw, 38vh) scale(0.96); }
+  100% { transform: translate(28vw, 6vh) scale(1.05); }
 }
 @keyframes stitchFloatB {
   0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(-14vw, -10vh) scale(1.1); }
-  100% { transform: translate(-6vw, -24vh) scale(0.94); }
+  35%  { transform: translate(-20vw, -12vh) scale(1.14); }
+  70%  { transform: translate(-8vw, -30vh) scale(0.95); }
+  100% { transform: translate(-26vw, -6vh) scale(1.06); }
 }
+/* Modern form controls */
+.stitch-input, .stitch-dark-input, input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.stitch-input:focus, .stitch-dark-input:focus, input:focus, select:focus, textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(197,254,50,.12);
+}
+button { transition: transform .12s ease, box-shadow .18s ease, opacity .18s ease, background-color .18s ease; }
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: translateY(0); }
+
 /* keep content above ambient lights */
 .stitch-root > * { position: relative; z-index: 1; }
 /* but don't break the fixed shell's own layering */

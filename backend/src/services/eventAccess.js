@@ -20,11 +20,13 @@ export function eventAccessFilter(user) {
   const role = user.role;
   const hotelId = user.hotelId?.toString?.() || null;
 
-  if (role === 'platform_admin') {
+  const normRole = (role === 'organizer' || role === 'attendee') ? 'member' : role;
+
+  if (normRole === 'platform_admin') {
     return {};
   }
 
-  if (role === 'member' && userId) {
+  if (normRole === 'member' && userId) {
     return { organizerId: userId };
   }
 

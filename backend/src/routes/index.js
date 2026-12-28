@@ -14,6 +14,8 @@ import calendarRoutes from './calendarRoutes.js';
 import performerRoutes from './performerRoutes.js';
 import suggestionRoutes from './suggestionRoutes.js';
 import bookingRoutes from './bookingRoutes.js';
+import { protect, allowRoles } from '../middleware/auth.js';
+import { listMyBookings, confirmMyBooking, cancelMyBooking } from '../controllers/bookingController.js';
 import expenseRoutes from './expenseRoutes.js';
 import supplierRoutes from './supplierRoutes.js';
 import financeRoutes from './financeRoutes.js';
@@ -50,6 +52,12 @@ router.use('/checkin', checkinRoutes);                                   // Udar
 
 // Specific sub-resources must be mounted before generic /events/:eventId routers.
 router.use(`/events/${ID}/performer-suggestions`, suggestionRoutes);  // Chamika
+const myBookingsRouter = Router();
+myBookingsRouter.use(protect, allowRoles('artist', 'platform_admin'));
+myBookingsRouter.get('/mine', listMyBookings);
+myBookingsRouter.patch('/mine/:id/confirm', confirmMyBooking);
+myBookingsRouter.patch('/mine/:id/cancel', cancelMyBooking);
+router.use('/bookings', myBookingsRouter);                             // Chamika (artist view)
 router.use(`/events/${ID}/bookings`, bookingRoutes);                  // Chamika
 router.use(`/events/${ID}/layout`, layoutRoutes);   // Dewmith
 router.use(`/events/${ID}/handoff-requests`, layoutHandoffRoutes); // Dewmith

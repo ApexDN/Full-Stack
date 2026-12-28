@@ -52,7 +52,6 @@ export default function Notifications() {
       <style>{'body { margin: 0 }'}</style>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
-      <Sidebar active="/notifications" unread={unread} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '16px 24px', background: c.panel, borderBottom: `1px solid ${c.line}` }}>
           <div><span style={{ color: c.muted }}>Organizer</span> &rsaquo; <b>Notifications</b></div>

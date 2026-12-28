@@ -79,6 +79,104 @@ export const listBookings = handle(async (req, res) => {
   return ok(res, bookings, 'Bookings retrieved');
 });
 
+// GET /api/bookings/mine (artist)
+export const listMyBookings = handle(async (req, res) => {
+  if (req.user.role !== 'artist' && req.user.role !== 'platform_admin') {
+    throw new HttpError(403, 'Only artists can view their booking requests');
+  }
+  const performer = await Performer.findOne({ userId: req.user._id });
+  if (!performer) return ok(res, [], 'No performer profile found');
+  const filter = { performerId: performer._id };
+  if (req.query.status) filter.status = req.query.status;
+  const bookings = await Booking.find(filter).populate('eventId', 'title date startTime endTime venueId').sort({ date: 1, startTime: 1 });
+  return ok(res, bookings, 'Bookings retrieved');
+});
+
+async function loadOwnedBookingForArtist(req) {
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) throw new HttpError(404, 'Booking not found');
+  if (req.user.role === 'platform_admin') return { booking, event: await Event.findById(booking.eventId) };
+  const performer = await Performer.findOne({ userId: req.user._id });
+  if (!performer || String(booking.performerId) !== String(performer._id)) {
+    throw new HttpError(403, 'You do not have access to this booking');
+  }
+  const event = await Event.findById(booking.eventId);
+  if (!event) throw new HttpError(404, 'Event not found');
+  return { booking, event };
+}
+
+// PATCH /api/bookings/mine/:id/confirm
+export const confirmMyBooking = handle(async (req, res) => {
+  const { booking, event } = await loadOwnedBookingForArtist(req);
+  if (!canTransition(booking.status, 'Confirmed')) {
+    throw new HttpError(400, `A ${booking.status.toLowerCase()} booking cannot be confirmed`);
+  }
+  const performer = await Performer.findById(booking.performerId);
+  if (!performer) throw new HttpError(404, 'Performer no longer exists');
+
+  const key = dayKey(booking.date);
+  const dayStatus = statusOn(performer, key);
+  if (dayStatus === 'booked' || dayStatus === 'blocked') {
+    throw new HttpError(409, `${performer.name} is not available on ${key} (${dayStatus})`);
+  }
+
+  booking.status = 'Confirmed';
+  await booking.save();
+
+  if (dayStatus !== 'booked') {
+    setDayStatus(performer, key, 'booked');
+    await performer.save();
+  }
+
+  try {
+    await createCueForBooking({ booking, event, userId: req.user._id });
+  } catch (e) {
+    console.error('[booking] failed to create cue for confirmed booking:', e.message);
+  }
+  announce(event, booking, 'confirmed', req.user);
+  return ok(res, booking, 'Booking confirmed');
+});
+
+// PATCH /api/bookings/mine/:id/cancel
+export const cancelMyBooking = handle(async (req, res) => {
+  const { booking, event } = await loadOwnedBookingForArtist(req);
+  const previous = booking.status;
+  if (!canTransition(booking.status, 'Cancelled')) {
+    throw new HttpError(400, `A ${booking.status.toLowerCase()} booking cannot be cancelled`);
+  }
+
+  booking.status = 'Cancelled';
+  await booking.save();
+
+  if (previous === 'Confirmed') {
+    try { await cancelCueForBooking(booking._id); }
+    catch (e) { console.error('[booking] failed to cancel cue for cancelled booking:', e.message); }
+  } else if (booking.cueId) {
+    try { await removeCue(booking.cueId, booking.eventId); booking.cueId = null; await booking.save(); }
+    catch (e) { console.error('[booking] failed to remove cue for cancelled booking:', e.message); }
+  }
+
+  if (previous === 'Confirmed') {
+    const key = dayKey(booking.date);
+    const stillConfirmed = await Booking.exists({
+      performerId: booking.performerId,
+      status: 'Confirmed',
+      _id: { $ne: booking._id },
+      date: { $gte: new Date(`${key}T00:00:00.000Z`), $lt: new Date(`${key}T23:59:59.999Z`) }
+    });
+    if (!stillConfirmed) {
+      const performer = await Performer.findById(booking.performerId);
+      if (performer && statusOn(performer, key) === 'booked') {
+        setDayStatus(performer, key, null);
+        await performer.save();
+      }
+    }
+  }
+
+  announce(event, booking, 'cancelled', req.user);
+  return ok(res, booking, 'Booking cancelled');
+});
+
 // GET /api/events/:eventId/bookings/:id
 export const getBooking = handle(async (req, res) => {
   await loadOwnedEvent(req);

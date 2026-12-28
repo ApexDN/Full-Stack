@@ -10,3 +10,8 @@ body {
   background: #15121B;
   color: white;
 }
+
+/* Global custom cursor */
+@media (hover:hover) and (pointer:fine) {
+  body, body * { cursor: none !important; }
+}

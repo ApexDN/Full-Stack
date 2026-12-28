@@ -27,21 +27,8 @@ const MENU = [
   ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', '/checkin'], ['Notifications', 'notifications', '/notifications']]]
 ];
 
-export function Sidebar({ active, unread }) {
-  return (
-      <nav aria-label="Organizer navigation" style={{ width: 240, flexShrink: 0, padding: 16, background: c.panel, borderRight: `1px solid ${c.line}` }}>
-        <h2 style={{ ...head, display: 'flex', alignItems: 'center', gap: 10 }}><img src="/marquee-logo.png" alt="" width="36" height="36" />Marquee</h2>
-        {MENU.map(([group, items]) => <div key={group}>
-          <p style={{ color: c.muted, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>{group}</p>
-          {items.map(([label, icon, to]) => {
-            const content = <><span className="material-symbols-outlined">{icon}</span>{label}
-              {to === '/notifications' && unread > 0 && <b style={{ marginLeft: 'auto', background: c.lime, color: c.bg, borderRadius: 999, padding: '2px 9px', fontSize: 12 }}>{unread}</b>}</>;
-            const style = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, textDecoration: 'none', color: c.text, opacity: to ? 1 : 0.75, ...(to === active && { background: '#2C2832', color: c.lilac }) };
-            return to ? <Link key={label} to={to} style={style}>{content}</Link> : <span key={label} style={style}>{content}</span>;
-          })}
-        </div>)}
-      </nav>
-  );
+export function Sidebar() {
+  return null;
 }
 
 export default function Finance() {
@@ -132,7 +119,6 @@ export default function Finance() {
       <style>{'body { margin: 0 }'}</style>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
-      <Sidebar active="/finance" />
       <div style={{ flex: 1, minWidth: 0 }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '16px 24px', background: c.panel, borderBottom: `1px solid ${c.line}` }}>
         <div><Link to="/" style={{ color: c.muted, textDecoration: 'none' }}>Organizer</Link> &rsaquo; <b>Expenses &amp; P&amp;L</b></div>

@@ -1,71 +1,19 @@
-// Chamika — shared Stitch layout (sidebar + top bar) for the performer pages,
-// matching Dulan's Live Console / Tasks pages.
+// Chamika — shared layout wrapper for performer pages.
+// Global navigation is provided by GlobalShell.
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { getUser } from '../../auth.js';
-
-const SIDEBAR = [
-  ['Workspace', [['Dashboard', 'dashboard', null], ['Event Wizard', 'add_circle', null], ['Calendar', 'calendar_month', null], ['2D Floor Plan', 'architecture', null]]],
-  ['Talent & Stage', [['Performers', 'artist', '/performers'], ['Smart Suggestions', 'auto_awesome', '/performers/suggestions'], ['Bookings', 'event_available', '/bookings'], ['Live Stage Console', 'timer', '/console']]],
-  ['Operations', [['Tasks & Templates', 'checklist', '/tasks'], ['Expenses & P&L', 'receipt_long', '/finance'], ['Gate Check-in', 'qr_code_scanner', null], ['Notifications', 'notifications', '/notifications']]]
-];
-
-// Which sidebar item to highlight for the current URL
-function activeItem(pathname) {
-  if (pathname.includes('performer-suggestions') || pathname === '/performers/suggestions') return '/performers/suggestions';
-  if (pathname.endsWith('/bookings')) return '/bookings';
-  return '/performers';
-}
 
 export default function PerformerShell({ title, actions, children }) {
-  const { pathname } = useLocation();
-  const user = getUser();
-  const current = activeItem(pathname);
-
   return (
-    <div className="stitch-root stitch-shell">
-      <aside className="stitch-sidebar">
-        <div>
-          <Link className="stitch-side-brand" to="/">
-            <img src="/stitch/tasks/image_1.png" alt="Marquee Logo" />
-            <span>Marquee</span>
-          </Link>
-          <nav aria-label="Organizer navigation">
-            {SIDEBAR.map(([group, items]) => (
-              <div key={group} className="stitch-nav-group">
-                <span className="stitch-nav-title">{group}</span>
-                {items.map(([label, icon, to]) => {
-                  const content = (<><span className="material-symbols-outlined">{icon}</span><span>{label}</span></>);
-                  return to ? (
-                    <Link key={label} to={to} className={`stitch-nav-item${to === current ? ' active' : ''}`}>{content}</Link>
-                  ) : (
-                    <span key={label} className="stitch-nav-item" style={{ opacity: 0.6 }}>{content}</span>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
+    <div className="stitch-root" style={{ minHeight: '100%' }}>
+      <header className="stitch-topbar" style={{ position: 'sticky', top: 0, zIndex: 5 }}>
+        <div className="stitch-crumb">
+          <span>Talent &amp; Stage</span>
+          <span className="material-symbols-outlined" style={{ fontSize: 16 }}>chevron_right</span>
+          <strong>{title}</strong>
         </div>
-        <div className="stitch-side-user">
-          <img src="/stitch/tasks/image_2.png" alt={user?.name || 'Organizer'} />
-          <div>
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Not logged in')}</p>
-          </div>
-        </div>
-      </aside>
-
-      <div className="stitch-main">
-        <header className="stitch-topbar">
-          <div className="stitch-crumb">
-            <span>Talent &amp; Stage</span>
-            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>chevron_right</span>
-            <strong>{title}</strong>
-          </div>
-          {actions ? <div className="stitch-top-actions">{actions}</div> : null}
-        </header>
-        <main className="stitch-content">{children}</main>
-      </div>
+        {actions ? <div className="stitch-top-actions">{actions}</div> : null}
+      </header>
+      <main className="stitch-content">{children}</main>
     </div>
   );
 }

@@ -100,73 +100,7 @@ function HotelAdminDashboard({ onLogout }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#100D16] text-[#E8DFEE] flex flex-col md:flex-row">
-
-      {/* Sidebar */}
-      <aside className="w-full md:w-60 shrink-0 bg-[#100D16] border-r border-[#4A4455] p-5 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-10">
-            <h2 className="text-2xl font-heading font-bold">
-              Marquee
-            </h2>
-
-            <span className="text-xs bg-[#4A4455] text-[#D3BBFF] px-3 py-1 rounded-full">
-              Hotel Admin
-            </span>
-          </div>
-
-          <p className="text-xs uppercase tracking-wider text-[#968DA1] mb-3">
-            Venue Control
-          </p>
-
-          <nav className="space-y-2">
-            <a
-              href="#overview"
-              className="block rounded-lg bg-[#4A4455] text-[#D3BBFF] px-3 py-3"
-            >
-              Venue & Bookings
-            </a>
-
-            <a
-              href="#ballrooms"
-              className="block rounded-lg px-3 py-3 text-[#CCC3D8] hover:bg-[#221E28]"
-            >
-              Ballrooms & Capacity
-            </a>
-
-            <a
-              href="/hotel-admin/hotel"
-              className="block rounded-lg px-3 py-3 text-[#CCC3D8] hover:bg-[#221E28]"
-            >
-              Hotel Management
-            </a>
-
-            <a
-              href="#approvals"
-              className="block rounded-lg px-3 py-3 text-[#CCC3D8] hover:bg-[#221E28]"
-            >
-              Layout Approvals
-            </a>
-
-            <a
-              href="/hotel-admin/menus"
-              className="block rounded-lg px-3 py-3 text-[#CCC3D8] hover:bg-[#221E28]"
-            >
-              Banquet & Catering
-            </a>
-          </nav>
-        </div>
-
-        <div className="border-t border-[#4A4455] pt-5 mt-8">
-          <p className="font-semibold">
-            {hotel?.name || 'Hotel Account'}
-          </p>
-
-          <p className="text-sm text-[#968DA1]">
-            {hotel?.location || 'Hotel Admin'}
-          </p>
-        </div>
-      </aside>
+    <div className="min-h-screen bg-[#100D16] text-[#E8DFEE]">
 
       {/* Main Content */}
       <div className="flex-1 min-w-0">
