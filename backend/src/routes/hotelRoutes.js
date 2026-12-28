@@ -18,14 +18,14 @@ router.use(protect);
 // Create Hotel
 router.post(
   '/',
-  allowRoles('organizer', 'platform_admin'),
+  allowRoles('member', 'platform_admin'),
   createHotel
 );
 
 // Get All Hotels
 router.get(
   '/',
-  allowRoles('organizer', 'platform_admin', 'hotel_admin'),
+  allowRoles('member', 'platform_admin', 'hotel_admin'),
   getHotels
 );
 
@@ -39,21 +39,21 @@ router.patch(
 // Get Hotel By ID
 router.get(
   '/:id',
-  allowRoles('organizer', 'platform_admin', 'hotel_admin'),
+  allowRoles('member', 'platform_admin', 'hotel_admin'),
   getHotelById
 );
 
 // Update Hotel
 router.put(
   '/:id',
-  allowRoles('organizer', 'platform_admin', 'hotel_admin'),
+  allowRoles('member', 'platform_admin', 'hotel_admin'),
   updateHotel
 );
 
 // Delete Hotel
 router.delete(
   '/:id',
-  allowRoles('organizer', 'platform_admin'),
+  allowRoles('member', 'platform_admin'),
   deleteHotel
 );
 

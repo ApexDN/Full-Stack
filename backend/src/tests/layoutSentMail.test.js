@@ -1,7 +1,12 @@
 import { jest } from '@jest/globals';
 
 const sendMail = jest.fn().mockResolvedValue({ status: 'sent' });
-jest.unstable_mockModule('../services/mailService.js', () => ({ sendMail, getTransporter: jest.fn() }));
+jest.unstable_mockModule('../services/mailService.js', () => ({
+  sendMail,
+  getTransporter: jest.fn(),
+  buildBrandedEmail: jest.fn(() => '<html>mock</html>'),
+  formatEmailDateTime: jest.fn((v) => String(v))
+}));
 
 let notifyHotelAdminsOfLayout;
 let Hotel;

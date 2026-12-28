@@ -1,12 +1,14 @@
 // Chamika — monthly availability calendar for one performer
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { performerApi, styles } from '../../api/performerApi.js';
+import { performerApi } from '../../api/performerApi.js';
+import PerformerShell from './PerformerShell.jsx';
 
-const COLORS = {
-  available: { background: '#dcfce7', border: '#86efac', label: 'Available' },
-  booked: { background: '#fee2e2', border: '#fca5a5', label: 'Booked' },
-  blocked: { background: '#e2e8f0', border: '#94a3b8', label: 'Blocked' }
+// Colours follow the Stitch badge palette (done / blocked / neutral)
+const STATUS = {
+  available: { label: 'Available', background: '#dcfce7', color: '#14532d', border: '#15803d' },
+  booked: { label: 'Booked', background: '#ffdad6', color: '#93000a', border: '#ba1a1a' },
+  blocked: { label: 'Blocked', background: '#37333e', color: '#ccc3d8', border: '#8a7f99' }
 };
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -16,6 +18,7 @@ const keyOf = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10
 export default function PerformerAvailability() {
   const { id } = useParams();
   const today = new Date();
+  const todayKey = keyOf(today.getFullYear(), today.getMonth(), today.getDate());
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [performer, setPerformer] = useState(null);
   const [mode, setMode] = useState('available');
@@ -41,6 +44,12 @@ export default function PerformerAvailability() {
     return list;
   }, [month]);
 
+  const monthKeyPrefix = keyOf(month.y, month.m, 1).slice(0, 7);
+  const counts = Object.entries(statusByDay).reduce((acc, [k, s]) => {
+    if (k.startsWith(monthKeyPrefix)) acc[s] = (acc[s] || 0) + 1;
+    return acc;
+  }, {});
+
   async function clickDay(key) {
     setSaving(true);
     setError('');
@@ -64,67 +73,100 @@ export default function PerformerAvailability() {
     .toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   return (
-    <main style={styles.page}>
-      <Link to="/performers" style={styles.muted}>← Back to catalogue</Link>
-      <h1 style={{ marginBottom: 4 }}>Availability{performer ? ` — ${performer.name}` : ''}</h1>
-      <p style={styles.muted}>Pick a status, then click dates to mark them. Click a date again to clear it.</p>
-
-      {error && <p style={styles.error}>{error}</p>}
-
-      <div style={{ display: 'flex', gap: 8, margin: '12px 0', flexWrap: 'wrap', alignItems: 'center' }}>
-        {Object.entries(COLORS).map(([key, c]) => (
-          <button
-            key={key}
-            onClick={() => setMode(key)}
-            style={{
-              ...styles.secondary,
-              background: c.background,
-              borderColor: mode === key ? '#0f172a' : c.border,
-              fontWeight: mode === key ? 700 : 400
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-        {saving && <span style={styles.muted}>Saving…</span>}
-      </div>
-
-      <section style={styles.card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <button style={styles.secondary} onClick={() => shift(-1)}>‹ Prev</button>
-          <strong>{monthName}</strong>
-          <button style={styles.secondary} onClick={() => shift(1)}>Next ›</button>
+    <PerformerShell
+      title="Availability"
+      actions={<Link className="stitch-btn-secondary-dark" to="/performers">← Back to catalogue</Link>}
+    >
+      <section className="stitch-tasks-head">
+        <div>
+          <h1 className="stitch-tasks-title">{performer ? performer.name : 'Performer'} — Availability</h1>
+          <p className="stitch-tasks-sub">Pick a status, then click dates to mark them. Click a date again to clear it.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
-          {WEEKDAYS.map((w) => <div key={w} style={{ textAlign: 'center', fontSize: 12, ...styles.muted }}>{w}</div>)}
+        <div className="stitch-seg" role="group" aria-label="Status to apply">
+          {Object.entries(STATUS).map(([key, s]) => (
+            <button key={key} type="button" className={mode === key ? 'active' : ''} onClick={() => setMode(key)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {error ? <p className="stitch-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
+
+      <section className="stitch-metrics">
+        {Object.entries(STATUS).map(([key, s]) => (
+          <article key={key} className="stitch-metric">
+            <span className="stitch-metric-label">{s.label} days</span>
+            <span className="stitch-metric-value" style={{ color: key === 'available' ? '#c5fe32' : key === 'booked' ? '#ffb4ab' : '#ccc3d8' }}>
+              {counts[key] || 0}
+            </span>
+            <span className="stitch-metric-sub">in {monthName}</span>
+          </article>
+        ))}
+        <article className="stitch-metric">
+          <span className="stitch-metric-label">Applying</span>
+          <span className="stitch-metric-value">{STATUS[mode].label}</span>
+          <span className="stitch-metric-sub">{saving ? 'Saving…' : 'Click a date'}</span>
+        </article>
+      </section>
+
+      <section className="stitch-panel">
+        <div className="stitch-cal-head">
+          <div>
+            <h2 className="stitch-cal-title">Monthly Calendar</h2>
+            <p className="stitch-cal-sub">Dates are shared with the suggestion engine and bookings</p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button className="stitch-icon-btn" type="button" onClick={() => shift(-1)} aria-label="Previous month">
+              <span className="material-symbols-outlined">chevron_left</span>
+            </button>
+            <span className="stitch-cal-month">{monthName}</span>
+            <button className="stitch-icon-btn" type="button" onClick={() => shift(1)} aria-label="Next month">
+              <span className="material-symbols-outlined">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, padding: 16 }}>
+          {WEEKDAYS.map((w) => (
+            <div key={w} className="stitch-day-name" style={{ textAlign: 'center', paddingBottom: 4 }}>{w}</div>
+          ))}
           {cells.map((cell, i) => {
             if (!cell) return <div key={`blank-${i}`} />;
             const status = statusByDay[cell.key];
-            const c = COLORS[status];
+            const s = STATUS[status];
+            const isToday = cell.key === todayKey;
             return (
               <button
                 key={cell.key}
+                type="button"
                 disabled={saving}
                 onClick={() => clickDay(cell.key)}
-                title={status ? COLORS[status].label : 'Not set'}
+                title={s ? s.label : 'Not set'}
                 style={{
-                  height: 56,
+                  height: 64,
                   borderRadius: 8,
                   cursor: 'pointer',
-                  border: `1px solid ${c ? c.border : '#e2e8f0'}`,
-                  background: c ? c.background : '#fff',
                   textAlign: 'left',
-                  padding: 6,
-                  fontSize: 13
+                  padding: 8,
+                  font: 'inherit',
+                  border: `1px solid ${s ? s.border : isToday ? '#c5fe32' : '#4a4455'}`,
+                  background: s ? s.background : '#221e28',
+                  color: s ? s.color : '#e8dfEE'
                 }}
               >
-                {cell.d}
-                {status && <div style={{ fontSize: 10, marginTop: 4 }}>{c.label}</div>}
+                <span className="stitch-day-num" style={{ color: 'inherit' }}>{cell.d}</span>
+                {s ? <div style={{ fontSize: 11, fontWeight: 600, marginTop: 6 }}>{s.label}</div> : null}
               </button>
             );
           })}
         </div>
+
+        <div className="stitch-cal-foot">
+          <span>Click the same status again to clear a day</span>
+          <span>{saving ? 'Saving…' : 'Saved'}</span>
+        </div>
       </section>
-    </main>
+    </PerformerShell>
   );
 }

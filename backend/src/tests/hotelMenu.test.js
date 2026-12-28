@@ -40,10 +40,10 @@ describeDb('Hotel and Menu CRUD API', () => {
     await Menu.deleteMany({});
 
     organizer = await User.create({
-      name: 'Test Organizer',
+      name: 'Test Member',
       email: 'organizer@test.com',
       password: 'password123',
-      role: 'organizer'
+      role: 'member'
     });
 
     hotelAdmin = await User.create({

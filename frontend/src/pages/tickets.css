@@ -1,0 +1,22 @@
+@keyframes tixPageIn {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.tix-root { animation: tixPageIn 350ms cubic-bezier(.22,1,.36,1) both; }
+
+
+.tix-root button { transition: transform .12s ease, opacity .15s ease, background-color .15s ease, border-color .15s ease; }
+.tix-root button:active:not(:disabled) { transform: scale(.97); }
+
+.tix-card { transition: translate .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.tix-card:hover:not(:disabled) { translate: 0 -2px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+
+
+@media (hover: none) { .tix-card:hover { translate: none; box-shadow: none; } }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .tix-root { animation: none !important; }
+  .tix-root button, .tix-card { transition: none !important; }
+  .tix-card:hover { translate: none !important; }
+}

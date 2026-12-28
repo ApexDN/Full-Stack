@@ -10,7 +10,8 @@ const mockUserState = {
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 
 const { initializeSocket } = await import('../sockets/index.js');
@@ -139,8 +140,8 @@ describe('Socket.IO integration (no DB)', () => {
   });
 
   it('valid JWT successfully connects', async () => {
-    mockUser(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'organizer' }));
+    mockUser(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'member' }));
     await expect(waitForConnect(client)).resolves.toBeUndefined();
     expect(client.connected).toBe(true);
   }, TEST_TIMEOUT_MS);
@@ -162,7 +163,7 @@ describe('Socket.IO integration (no DB)', () => {
   }, TEST_TIMEOUT_MS);
 
   it('expired token is rejected', async () => {
-    const expiredToken = jwt.sign({ id: ORGANIZER_ID, role: 'organizer' }, config.jwtSecret, {
+    const expiredToken = jwt.sign({ id: ORGANIZER_ID, role: 'member' }, config.jwtSecret, {
       expiresIn: -1,
     });
     const client = createClient(expiredToken);
@@ -173,56 +174,56 @@ describe('Socket.IO integration (no DB)', () => {
 
   it('nonexistent user is rejected', async () => {
     mockUser(null);
-    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'organizer' }));
+    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'member' }));
     await expect(waitForConnectError(client)).resolves.toMatchObject({
       message: 'User not found or inactive',
     });
   }, TEST_TIMEOUT_MS);
 
   it('inactive user is rejected', async () => {
-    mockUser(userRecord({ id: ORGANIZER_ID, role: 'organizer', isActive: false }));
-    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'organizer' }));
+    mockUser(userRecord({ id: ORGANIZER_ID, role: 'member', isActive: false }));
+    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'member' }));
     await expect(waitForConnectError(client)).resolves.toMatchObject({
       message: 'User not found or inactive',
     });
   }, TEST_TIMEOUT_MS);
 
-  it('authenticated organizer joins user:<userId> and role:organizer', async () => {
-    mockUser(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'organizer' }));
+  it('authenticated member joins user:<userId> and role:member', async () => {
+    mockUser(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'member' }));
     await waitForConnect(client);
 
     const rooms = roomNames();
     expect(rooms.has(`user:${ORGANIZER_ID}`)).toBe(true);
-    expect(rooms.has('role:organizer')).toBe(true);
+    expect(rooms.has('role:member')).toBe(true);
     expect(rooms.has(`user:${OTHER_ID}`)).toBe(false);
-    expect(rooms.has('role:attendee')).toBe(false);
+    expect(rooms.has('role:hotel_admin')).toBe(false);
   }, TEST_TIMEOUT_MS);
 
-  it('authenticated attendee joins user:<userId> and role:attendee', async () => {
-    mockUser(userRecord({ id: ATTENDEE_ID, role: 'attendee' }));
-    const client = createClient(signTestToken({ id: ATTENDEE_ID, role: 'attendee' }));
+  it('authenticated member joins user:<userId> and role:member (second user)', async () => {
+    mockUser(userRecord({ id: ATTENDEE_ID, role: 'member' }));
+    const client = createClient(signTestToken({ id: ATTENDEE_ID, role: 'member' }));
     await waitForConnect(client);
 
     const rooms = roomNames();
     expect(rooms.has(`user:${ATTENDEE_ID}`)).toBe(true);
-    expect(rooms.has('role:attendee')).toBe(true);
+    expect(rooms.has('role:member')).toBe(true);
     expect(rooms.has(`user:${OTHER_ID}`)).toBe(false);
-    expect(rooms.has('role:organizer')).toBe(false);
+    expect(rooms.has('role:hotel_admin')).toBe(false);
   }, TEST_TIMEOUT_MS);
 
   it('ignores client-supplied user id and role when assigning rooms', async () => {
-    mockUser(userRecord({ id: ORGANIZER_ID, role: 'organizer' }));
-    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'organizer' }), {
+    mockUser(userRecord({ id: ORGANIZER_ID, role: 'member' }));
+    const client = createClient(signTestToken({ id: ORGANIZER_ID, role: 'member' }), {
       userId: OTHER_ID,
-      role: 'attendee',
+      role: 'member',
     });
     await waitForConnect(client);
 
     const rooms = roomNames();
     expect(rooms.has(`user:${ORGANIZER_ID}`)).toBe(true);
-    expect(rooms.has('role:organizer')).toBe(true);
+    expect(rooms.has('role:member')).toBe(true);
     expect(rooms.has(`user:${OTHER_ID}`)).toBe(false);
-    expect(rooms.has('role:attendee')).toBe(false);
+    expect(rooms.has('role:hotel_admin')).toBe(false);
   }, TEST_TIMEOUT_MS);
 });

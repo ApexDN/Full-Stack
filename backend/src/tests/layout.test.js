@@ -14,7 +14,8 @@ const mockEmit = jest.fn();
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
-  ROLES: ['platform_admin', 'organizer', 'hotel_admin', 'attendee'],
+  ROLES: ['platform_admin', 'member', 'hotel_admin', 'artist'],
+  ARTIST_TYPES: ['Singer', 'Band', 'Dancer', 'DJ', 'Musician', 'Other'],
 }));
 jest.unstable_mockModule('../models/Event.js', () => ({
   Event: mockEventState,
@@ -83,10 +84,10 @@ const EVENTS = [
 ];
 
 const USERS = {
-  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'organizer', name: 'Owner', isActive: true },
-  [OTHER_ORGANIZER_ID]: { _id: OTHER_ORGANIZER_ID, role: 'organizer', name: 'Other', isActive: true },
+  [ORGANIZER_ID]: { _id: ORGANIZER_ID, role: 'member', name: 'Owner', isActive: true },
+  [OTHER_ORGANIZER_ID]: { _id: OTHER_ORGANIZER_ID, role: 'member', name: 'Other', isActive: true },
   [HOTEL_ADMIN_ID]: { _id: HOTEL_ADMIN_ID, role: 'hotel_admin', hotelId: VENUE_ID, name: 'Hotel', isActive: true },
-  [ATTENDEE_ID]: { _id: ATTENDEE_ID, role: 'attendee', name: 'Attendee', isActive: true },
+  [ATTENDEE_ID]: { _id: ATTENDEE_ID, role: 'member', name: 'Member', isActive: true },
 };
 
 let layouts;
@@ -280,7 +281,7 @@ describe('Layout API (no DB)', () => {
       venueId: VENUE_ID,
       entityId: id,
       action: 'sent',
-      actor: { userId: ORGANIZER_ID, role: 'organizer' },
+      actor: { userId: ORGANIZER_ID, role: 'member' },
       timestamp: expect.any(String),
     });
     expect(payload.data.items).toEqual([item()]);

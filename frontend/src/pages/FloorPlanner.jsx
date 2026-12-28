@@ -1,14 +1,23 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { io } from "socket.io-client";
 import "./FloorPlanner.css";
 import FloorPlanCanvas from "../components/FloorPlanCanvas.jsx";
-import { getUser } from "../auth.js";
+import FloorPlannerSidebar from "../components/floorPlanner/FloorPlannerSidebar.jsx";
+import FloorPlannerTopBar from "../components/floorPlanner/FloorPlannerTopBar.jsx";
+import CanvasSettingsPanel from "../components/floorPlanner/CanvasSettingsPanel.jsx";
+import { API_URL, getToken, getUser } from "../auth.js";
 import {
   createEventLayout,
+  createHandoffRequest,
   getCurrentEventLayout,
   getEvent,
+  getEventHandoffRequests,
   getHallLayout,
+  getHotelHandoffRequests,
+  respondToHotelHandoffRequest,
   saveHallLayout,
+  sendEventLayout,
   updateEventLayout,
 } from "../api/layoutApi.js";
 import {
@@ -20,6 +29,40 @@ import {
   toCanvasObject,
   toLayoutItem,
 } from "../lib/floorPlan.js";
+
+function useCountUpOnLoad(target, loading, duration = 900) {
+  const [value, setValue] = useState(0);
+  const startedRef = useRef(false);
+  const rafRef = useRef(0);
+
+  useEffect(() => {
+    if (loading) {
+      startedRef.current = false;
+      setValue(0);
+      return undefined;
+    }
+    if (startedRef.current) {
+      setValue(target);
+      return undefined;
+    }
+    startedRef.current = true;
+    if (!target || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target || 0);
+      return undefined;
+    }
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [target, loading, duration]);
+
+  return value;
+}
 
 function SummaryItem({ label, value }) {
   return (
@@ -36,6 +79,7 @@ function FloorPlanner({ mode }) {
   const isHotelMode = mode === "hotel";
 
   const [objects, setObjects] = useState([]);
+  const [savedObjects, setSavedObjects] = useState([]);
   const [baseObjects, setBaseObjects] = useState([]);
   const [selectedObjectId, setSelectedObjectId] = useState(null);
   const [placementItem, setPlacementItem] = useState(null);
@@ -43,23 +87,50 @@ function FloorPlanner({ mode }) {
   const [canvasHeight, setCanvasHeight] = useState(CANVAS_HEIGHT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [requestingHandoff, setRequestingHandoff] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
   const [layoutId, setLayoutId] = useState(null);
+  const [layoutStatus, setLayoutStatus] = useState("draft");
+  const [savedLayoutStatus, setSavedLayoutStatus] = useState("draft");
   const [eventInfo, setEventInfo] = useState(null);
   const [hallInfo, setHallInfo] = useState(null);
   const [baseStatus, setBaseStatus] = useState("not-applicable");
+  const [handoffRequests, setHandoffRequests] = useState([]);
+  const [hotelHandoffs, setHotelHandoffs] = useState([]);
+  const [respondingHandoffId, setRespondingHandoffId] = useState(null);
+  const [handoffNote, setHandoffNote] = useState("");
+  const [refreshingHandoff, setRefreshingHandoff] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [showGrid, setShowGrid] = useState(true);
+  const [toolMode, setToolMode] = useState("select"); // select | move
 
   const selectedObject = objects.find((object) => object.id === selectedObjectId);
+  const isAssignedHotelAdmin =
+    user?.role === "hotel_admin" &&
+    Boolean(hotelId) &&
+    String(user?.hotelId) === String(hotelId);
   const canEdit = isHotelMode
-    ? user?.role === "hotel_admin"
-    : user?.role === "organizer" || user?.role === "platform_admin";
+    ? isAssignedHotelAdmin
+    : user?.role === "member" || user?.role === "platform_admin";
   const readOnlyReason = !canEdit
     ? isHotelMode
       ? "Only the assigned hotel administrator can edit this hall layout."
       : "Only the event organizer or platform admin can edit this event layout."
     : "";
+
+  const eventVenueId = eventInfo?.venueId?._id || eventInfo?.venueId || null;
+  const eventHallId = eventInfo?.hallId?._id || eventInfo?.hallId || null;
+  const isHotelEvent = !isHotelMode && Boolean(eventVenueId);
+  const latestHandoff = handoffRequests[0] || null;
+  const canRequestHandoff = isHotelEvent && user?.role === "member";
+  const handoffReason = !canRequestHandoff
+    ? "Only the event organizer can request a hotel handoff review."
+    : latestHandoff?.status === "pending"
+      ? "A handoff request is already pending."
+      : "Save and request hotel handoff review";
 
   useEffect(() => {
     let active = true;
@@ -71,9 +142,14 @@ function FloorPlanner({ mode }) {
       setSelectedObjectId(null);
       setPlacementItem(null);
       setLayoutId(null);
+      setLayoutStatus("draft");
+      setSavedLayoutStatus("draft");
       setObjects([]);
+      setSavedObjects([]);
       setBaseObjects([]);
       setBaseStatus(isHotelMode ? "not-applicable" : "not-loaded");
+      setHandoffRequests([]);
+      setHotelHandoffs([]);
 
       try {
         if (isHotelMode) {
@@ -83,8 +159,18 @@ function FloorPlanner({ mode }) {
           setHallInfo(data.hall || null);
           setCanvasWidth(Number(data.canvasWidth) || CANVAS_WIDTH);
           setCanvasHeight(Number(data.canvasHeight) || CANVAS_HEIGHT);
-          setObjects((data.items || []).map(toCanvasObject));
+          const hallObjects = (data.items || []).map(toCanvasObject);
+          setObjects(hallObjects);
+          setSavedObjects(hallObjects);
           setNotice(data.exists ? "Hall layout loaded." : "No saved hall layout yet. Start drawing and save.");
+          if (isAssignedHotelAdmin) {
+            try {
+              const handoffRes = await getHotelHandoffRequests("pending");
+              if (active) setHotelHandoffs(Array.isArray(handoffRes.data) ? handoffRes.data : []);
+            } catch {
+              // non-blocking; pending handoff list is supplemental
+            }
+          }
           return;
         }
 
@@ -94,12 +180,12 @@ function FloorPlanner({ mode }) {
         setEventInfo(event);
 
         const venueId = event?.venueId?._id || event?.venueId || null;
-        const eventHallId = event?.hallId?._id || event?.hallId || null;
+        const eventHall = event?.hallId?._id || event?.hallId || null;
         let baseApplied = false;
 
-        if (venueId && eventHallId) {
+        if (venueId && eventHall) {
           try {
-            const baseRes = await getHallLayout(venueId, eventHallId);
+            const baseRes = await getHallLayout(venueId, eventHall);
             if (!active) return;
             const base = baseRes.data || {};
             setHallInfo(base.hall || null);
@@ -122,14 +208,27 @@ function FloorPlanner({ mode }) {
         const layout = layoutRes.data;
         if (layout) {
           setLayoutId(layout._id);
-          setObjects((layout.items || []).map(toCanvasObject));
+          setLayoutStatus(layout.status || "draft");
+          setSavedLayoutStatus(layout.status || "draft");
+          const eventObjects = (layout.items || []).map(toCanvasObject);
+          setObjects(eventObjects);
+          setSavedObjects(eventObjects);
           if (!baseApplied) {
             if (layout.canvasWidth) setCanvasWidth(Number(layout.canvasWidth));
             if (layout.canvasHeight) setCanvasHeight(Number(layout.canvasHeight));
           }
-          setNotice((prev) => prev || "Event layout loaded.");
+          setNotice((prev) => prev || (layout.status === "sent" ? "Latest layout was sent to hotel. Save a new revision to edit." : "Event layout loaded."));
         } else {
-          setNotice((prev) => prev || (venueId && eventHallId ? "Hotel base loaded. Add event objects and save." : "Blank canvas ready. Add objects and save."));
+          setNotice((prev) => prev || (venueId && eventHall ? "Hotel base loaded. Add event objects and save." : "Blank canvas ready. Add objects and save."));
+        }
+
+        if (venueId) {
+          try {
+            const handoffRes = await getEventHandoffRequests(eventId);
+            if (active) setHandoffRequests(Array.isArray(handoffRes.data) ? handoffRes.data : []);
+          } catch {
+            // non-blocking; handoff list is supplemental
+          }
         }
       } catch (err) {
         if (!active) return;
@@ -142,7 +241,47 @@ function FloorPlanner({ mode }) {
     return () => {
       active = false;
     };
-  }, [eventId, hallId, hotelId, isHotelMode]);
+  }, [eventId, hallId, hotelId, isAssignedHotelAdmin, isHotelMode]);
+
+  useEffect(() => {
+    if (!getToken() || (isHotelMode ? !isAssignedHotelAdmin : !eventId)) return undefined;
+
+    const socket = io(API_URL.replace(/\/api$/, ""), {
+      auth: { token: getToken() },
+    });
+
+    const onResponded = (payload) => {
+      if (isHotelMode || String(payload?.eventId) !== String(eventId) || !payload?.data) return;
+      const updated = payload.data;
+      setHandoffRequests((prev) => [
+        updated,
+        ...prev.filter((item) => String(item._id) !== String(updated._id)),
+      ]);
+      setNotice(
+        updated.status === "accepted"
+          ? "The hotel admin accepted your handoff request."
+          : "The hotel admin rejected your handoff request.",
+      );
+    };
+
+    const onRequested = (payload) => {
+      if (isHotelMode) {
+        if (String(payload?.hotelId) !== String(hotelId)) return;
+        getHotelHandoffRequests("pending")
+          .then((res) => setHotelHandoffs(Array.isArray(res.data) ? res.data : []))
+          .catch(() => {});
+        return;
+      }
+      if (String(payload?.eventId) !== String(eventId)) return;
+      getEventHandoffRequests(eventId)
+        .then((res) => setHandoffRequests(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    };
+
+    socket.on("layout.handoff.responded", onResponded);
+    socket.on("layout.handoff.requested", onRequested);
+    return () => socket.disconnect();
+  }, [eventId, hotelId, isAssignedHotelAdmin, isHotelMode]);
 
   function handleCanvasPlace(position) {
     if (!placementItem || !canEdit) return;
@@ -162,6 +301,7 @@ function FloorPlanner({ mode }) {
     setObjects((previous) => [...previous, newObject]);
     setSelectedObjectId(newObject.id);
     setPlacementItem(null);
+    if (layoutStatus === "sent") setLayoutStatus("draft");
     setDirty(true);
     setError("");
   }
@@ -178,6 +318,7 @@ function FloorPlanner({ mode }) {
         object.id === objectId ? clampToCanvas({ ...object, ...updates }, canvasWidth, canvasHeight) : object,
       ),
     );
+    if (layoutStatus === "sent") setLayoutStatus("draft");
     setDirty(true);
   }
 
@@ -191,6 +332,7 @@ function FloorPlanner({ mode }) {
     }, canvasWidth, canvasHeight);
     setObjects((prevObjects) => [...prevObjects, duplicatedObject]);
     setSelectedObjectId(duplicatedObject.id);
+    if (layoutStatus === "sent") setLayoutStatus("draft");
     setDirty(true);
   }
 
@@ -198,46 +340,67 @@ function FloorPlanner({ mode }) {
     if (!selectedObjectId || !canEdit) return;
     setObjects((prevObjects) => prevObjects.filter((object) => object.id !== selectedObjectId));
     setSelectedObjectId(null);
+    if (layoutStatus === "sent") setLayoutStatus("draft");
     setDirty(true);
   }
 
+  async function persistLayout() {
+    if (isHotelMode) {
+      const res = await saveHallLayout(hotelId, hallId, {
+        canvasWidth,
+        canvasHeight,
+        items: objects.map(toLayoutItem),
+      });
+      const data = res.data || {};
+      const saved = (data.items || []).map(toCanvasObject);
+      setObjects(saved);
+      setSavedObjects(saved);
+      setDirty(false);
+      return data;
+    }
+
+    const payload = {
+      venueId: eventVenueId,
+      hallId: eventHallId,
+      canvasWidth,
+      canvasHeight,
+      items: objects.map(toLayoutItem),
+    };
+
+    // Sent layouts are immutable on the backend; create a new revision.
+    const res = layoutId && layoutStatus !== "sent"
+      ? await updateEventLayout(eventId, layoutId, payload)
+      : await createEventLayout(eventId, payload);
+    const data = res.data || {};
+    setLayoutId(data._id || layoutId);
+    setLayoutStatus(data.status || "draft");
+    setSavedLayoutStatus(data.status || "draft");
+    const saved = (data.items || []).map(toCanvasObject);
+    setObjects(saved);
+    setSavedObjects(saved);
+    setDirty(false);
+    return data;
+  }
+
+  function handleDiscard() {
+    if (!canEdit || !dirty || saving || sending || requestingHandoff) return;
+    setObjects(savedObjects);
+    setLayoutStatus(savedLayoutStatus);
+    setSelectedObjectId(null);
+    setPlacementItem(null);
+    setDirty(false);
+    setError("");
+    setNotice("Unsaved changes discarded.");
+  }
+
   async function handleSave() {
-    if (!canEdit || saving) return;
+    if (!canEdit || saving || sending || requestingHandoff) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      if (isHotelMode) {
-        const res = await saveHallLayout(hotelId, hallId, {
-          canvasWidth,
-          canvasHeight,
-          items: objects.map(toLayoutItem),
-        });
-        const data = res.data || {};
-        setObjects((data.items || []).map(toCanvasObject));
-        setDirty(false);
-        setNotice("Hall layout saved.");
-        return;
-      }
-
-      const venueId = eventInfo?.venueId?._id || eventInfo?.venueId || null;
-      const eventHallId = eventInfo?.hallId?._id || eventInfo?.hallId || null;
-      const payload = {
-        venueId,
-        hallId: eventHallId,
-        canvasWidth,
-        canvasHeight,
-        items: objects.map(toLayoutItem),
-      };
-
-      const res = layoutId
-        ? await updateEventLayout(eventId, layoutId, payload)
-        : await createEventLayout(eventId, payload);
-      const data = res.data || {};
-      setLayoutId(data._id || layoutId);
-      setObjects((data.items || []).map(toCanvasObject));
-      setDirty(false);
-      setNotice("Event layout saved.");
+      await persistLayout();
+      setNotice(isHotelMode ? "Hall layout saved." : "Event layout saved.");
     } catch (err) {
       setError(err.message || "Could not save layout.");
     } finally {
@@ -245,9 +408,85 @@ function FloorPlanner({ mode }) {
     }
   }
 
-  const tableCount = objects.filter((object) => object.category === "table").length;
-  const seatingCount = objects.filter((object) => object.category === "seating").length;
-  const otherCount = objects.filter((object) => object.category === "venue").length;
+  async function handleSendToHotel() {
+    if (!isHotelEvent || !canEdit || saving || sending || requestingHandoff) return;
+    setSending(true);
+    setError("");
+    setNotice("");
+    try {
+      const saved = dirty || !layoutId ? await persistLayout() : { _id: layoutId };
+      const id = saved?._id || layoutId;
+      const res = await sendEventLayout(eventId, id);
+      const data = res.data || {};
+      setLayoutId(data._id || id);
+      setLayoutStatus(data.status || "sent");
+      setNotice(dirty ? "Layout saved and sent to the hotel." : "Layout sent to the hotel.");
+    } catch (err) {
+      setError(err.message || "Could not send layout to hotel.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleHandoffRequest() {
+    if (!canRequestHandoff || busy || loading || latestHandoff?.status === "pending") return;
+    setRequestingHandoff(true);
+    setError("");
+    setNotice("");
+    try {
+      if (dirty || !layoutId) await persistLayout();
+      const res = await createHandoffRequest(eventId, handoffNote.trim());
+      const created = res.data;
+      if (created) setHandoffRequests((prev) => [created, ...prev.filter((r) => r._id !== created._id)]);
+      setHandoffNote("");
+      setNotice("Handoff request sent to the hotel admin.");
+    } catch (err) {
+      setError(err.message || "Could not send handoff request.");
+      await handleRefreshHandoff();
+    } finally {
+      setRequestingHandoff(false);
+    }
+  }
+
+  async function handleRefreshHandoff() {
+    if (!isHotelEvent || refreshingHandoff) return;
+    setRefreshingHandoff(true);
+    try {
+      const res = await getEventHandoffRequests(eventId);
+      setHandoffRequests(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setError(err.message || "Could not refresh handoff requests.");
+    } finally {
+      setRefreshingHandoff(false);
+    }
+  }
+
+  async function handleHotelHandoffResponse(requestId, decision) {
+    if (!isAssignedHotelAdmin || respondingHandoffId || busy) return;
+    setRespondingHandoffId(requestId);
+    setError("");
+    setNotice("");
+    try {
+      const res = await respondToHotelHandoffRequest(requestId, decision);
+      if (res.data) {
+        setHotelHandoffs((prev) => prev.filter((item) => String(item._id) !== String(res.data._id)));
+      } else {
+        setHotelHandoffs((prev) => prev.filter((item) => String(item._id) !== String(requestId)));
+      }
+      setNotice(`Handoff request ${decision === "accept" ? "accepted" : "rejected"}.`);
+    } catch (err) {
+      setError(err.message || `Could not ${decision} handoff request.`);
+    } finally {
+      setRespondingHandoffId(null);
+    }
+  }
+
+  const tableCountTarget = objects.filter((object) => object.category === "table").length;
+  const seatingCountTarget = objects.filter((object) => object.category === "seating").length;
+  const otherCountTarget = objects.filter((object) => object.category === "venue").length;
+  const tableCount = useCountUpOnLoad(tableCountTarget, loading);
+  const seatingCount = useCountUpOnLoad(seatingCountTarget, loading);
+  const otherCount = useCountUpOnLoad(otherCountTarget, loading);
 
   const pageTitle = isHotelMode ? "Hall Layout Designer" : "Event Floor Planner";
   const pageDescription = isHotelMode
@@ -266,74 +505,34 @@ function FloorPlanner({ mode }) {
     return "Not loaded";
   }, [baseStatus, isHotelMode]);
 
-  const saveLabel = saving
-    ? "Saving..."
-    : isHotelMode
-      ? "Save Hall Layout"
-      : "Save Event Layout";
+  const saveLabel = saving ? "Saving..." : isHotelMode ? "Save Hall Layout" : "Save Event Layout";
+  const busy = saving || sending || requestingHandoff;
 
   return (
     <div className="fp-app">
-      <aside className="fp-sidebar">
-        <div>
-          <Link to="/" className="fp-brand">
-            <div className="fp-brand-icon">E</div>
-            <div>
-              <strong>EventFlow</strong>
-              <span>EVENT MANAGEMENT</span>
-            </div>
-          </Link>
-
-          <p className="fp-workspace-label">WORKSPACE</p>
-          <nav className="fp-nav">
-            <Link to="/" className="fp-nav-item"><span>⌂</span>Dashboard</Link>
-            <a href="#planner" className="fp-nav-item active"><span>▦</span>Floor Planner</a>
-            <a href="#layout" className="fp-nav-item"><span>▤</span>Layout Details</a>
-          </nav>
-
-          <p className="fp-workspace-label">TOOLS</p>
-          <nav className="fp-nav">
-            <a href="#objects" className="fp-nav-item"><span>◇</span>Objects Library</a>
-            <a href="#settings" className="fp-nav-item"><span>⚙</span>Settings</a>
-          </nav>
-        </div>
-
-        <div className="fp-profile">
-          <div className="fp-avatar">U</div>
-          <div>
-            <strong>{user?.name || "Current User"}</strong>
-            <span>{isHotelMode ? "Hotel Admin" : "Event Organizer"}</span>
-          </div>
-        </div>
-      </aside>
+      <FloorPlannerSidebar user={user} isHotelMode={isHotelMode} />
 
       <main className="fp-main">
-        <header className="fp-header">
-          <div className="fp-breadcrumb">
-            <Link to="/">EventFlow</Link>
-            <span>/</span>
-            <span>{pageTitle}</span>
-          </div>
-
-          <div className="fp-header-actions">
-            <button
-              className="fp-btn fp-btn-secondary"
-              onClick={handleSave}
-              disabled={!canEdit || saving || loading}
-              title={!canEdit ? readOnlyReason : "Save current layout"}
-            >
-              {saving ? "Saving..." : !canEdit ? "Read only" : dirty ? "Save Draft" : "Saved"}
-            </button>
-            <button
-              className="fp-btn fp-btn-primary"
-              onClick={handleSave}
-              disabled={!canEdit || saving || loading}
-              title={!canEdit ? readOnlyReason : undefined}
-            >
-              {saveLabel}
-            </button>
-          </div>
-        </header>
+        <FloorPlannerTopBar
+          pageTitle={pageTitle}
+          isHotelEvent={isHotelEvent}
+          canEdit={canEdit}
+          readOnlyReason={readOnlyReason}
+          canRequestHandoff={canRequestHandoff}
+          handoffReason={handoffReason}
+          handoffPending={latestHandoff?.status === "pending"}
+          loading={loading}
+          busy={busy}
+          sending={sending}
+          requestingHandoff={requestingHandoff}
+          dirty={dirty}
+          objectsCount={objects.length}
+          saveLabel={saveLabel}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+          onSendToHotel={handleSendToHotel}
+          onHandoffRequest={handleHandoffRequest}
+        />
 
         <div className="fp-content">
           <section className="fp-page-heading">
@@ -389,7 +588,7 @@ function FloorPlanner({ mode }) {
                 <p>Available layout elements</p>
               </div>
 
-              <div className="fp-palette-list">
+              <div className="fp-palette-list fp-panel-stagger">
                 {PALETTE_ITEMS.map((item) => (
                   <button
                     type="button"
@@ -399,6 +598,7 @@ function FloorPlanner({ mode }) {
                       if (!canEdit) return;
                       setPlacementItem(item);
                       setSelectedObjectId(null);
+                      setToolMode("select");
                     }}
                     aria-pressed={placementItem?.type === item.type}
                     disabled={!canEdit}
@@ -419,33 +619,70 @@ function FloorPlanner({ mode }) {
             <section className="fp-panel fp-canvas-panel">
               <div className="fp-canvas-toolbar">
                 <div className="fp-tool-group">
-                  <button className="fp-tool active" disabled>↖ Select</button>
-                  <button className="fp-tool" disabled>✥ Move</button>
-                  <button className="fp-tool" disabled>⊞ Grid</button>
+                  <button
+                    type="button"
+                    className={`fp-tool ${toolMode === "select" ? "active" : ""}`}
+                    onClick={() => { setToolMode("select"); setPlacementItem(null); }}
+                    title="Select and move objects"
+                    aria-pressed={toolMode === "select"}
+                  >
+                    ↖ Select
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-tool ${toolMode === "move" ? "active" : ""}`}
+                    onClick={() => { setToolMode("move"); setPlacementItem(null); setSelectedObjectId(null); }}
+                    title="Pan the canvas by dragging"
+                    aria-pressed={toolMode === "move"}
+                  >
+                    ✥ Move
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-tool ${showGrid ? "active" : ""}`}
+                    onClick={() => setShowGrid((v) => !v)}
+                    title={showGrid ? "Hide grid" : "Show grid"}
+                    aria-pressed={showGrid}
+                  >
+                    ⊞ Grid
+                  </button>
                 </div>
+
                 <div className="fp-tool-group">
-                  <button className="fp-tool" disabled>−</button>
-                  <button className="fp-tool" disabled>100%</button>
-                  <button className="fp-tool" disabled>+</button>
+                  <button type="button" className="fp-tool" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))} title="Zoom out">−</button>
+                  <button type="button" className="fp-tool" onClick={() => setZoom(1)} title="Reset zoom">{Math.round(zoom * 100)}%</button>
+                  <button type="button" className="fp-tool" onClick={() => setZoom((z) => Math.min(2, Number((z + 0.1).toFixed(2))))} title="Zoom in">+</button>
                 </div>
+
                 <div className="fp-tool-group">
                   <button type="button" className="fp-tool" onClick={handleDuplicateObject} disabled={!selectedObject || !canEdit}>Duplicate</button>
                   <button type="button" className="fp-tool fp-delete-tool" onClick={handleDeleteObject} disabled={!selectedObject || !canEdit}>Delete</button>
                 </div>
               </div>
 
-              <FloorPlanCanvas
-                objects={objects}
-                baseObjects={baseObjects}
-                selectedObjectId={selectedObjectId}
-                placementItem={placementItem}
-                onObjectSelect={handleObjectSelect}
-                onCanvasPlace={handleCanvasPlace}
-                onCanvasDeselect={() => setSelectedObjectId(null)}
-                onObjectUpdate={handleObjectUpdate}
-                canvasWidth={canvasWidth}
-                canvasHeight={canvasHeight}
-              />
+              {loading ? (
+                <div className="fp-canvas-loading" role="status" aria-live="polite">
+                  <div className="fp-shimmer fp-shimmer-line" />
+                  <div className="fp-shimmer fp-shimmer-canvas" />
+                  <p>Loading layout...</p>
+                </div>
+              ) : (
+                <FloorPlanCanvas
+                  objects={objects}
+                  baseObjects={baseObjects}
+                  selectedObjectId={selectedObjectId}
+                  placementItem={placementItem}
+                  onObjectSelect={handleObjectSelect}
+                  onCanvasPlace={handleCanvasPlace}
+                  onCanvasDeselect={() => setSelectedObjectId(null)}
+                  onObjectUpdate={handleObjectUpdate}
+                  canvasWidth={canvasWidth}
+                  canvasHeight={canvasHeight}
+                  zoom={zoom}
+                  showGrid={showGrid}
+                  panMode={toolMode === "move"}
+                />
+              )}
 
               <div className="fp-canvas-footer">
                 <div className="fp-legend">
@@ -457,7 +694,7 @@ function FloorPlanner({ mode }) {
               </div>
             </section>
 
-            <aside className="fp-right-column">
+            <aside className="fp-right-column fp-panel-stagger">
               <section className="fp-panel fp-details-panel">
                 <div className="fp-panel-heading">
                   <h2>Properties</h2>
@@ -488,7 +725,119 @@ function FloorPlanner({ mode }) {
                 <div className="fp-detail-row"><span>Tables</span><strong>{tableCount}</strong></div>
                 <div className="fp-detail-row"><span>Seating</span><strong>{seatingCount}</strong></div>
                 <div className="fp-detail-row"><span>Other Items</span><strong>{otherCount}</strong></div>
+                {!isHotelMode && <div className="fp-detail-row"><span>Layout Status</span><strong>{layoutStatus === "sent" ? "Sent" : "Draft"}</strong></div>}
               </section>
+
+              {isHotelEvent && (
+                <section className="fp-panel fp-details-panel">
+                  <div className="fp-panel-heading">
+                    <h2>Hotel Handoff</h2>
+                    <p>Send layout and request review</p>
+                  </div>
+                  <div className="fp-detail-row"><span>Latest Request</span><strong>{latestHandoff ? latestHandoff.status : "None"}</strong></div>
+                  {canRequestHandoff && (
+                    <>
+                      <textarea
+                        className="fp-handoff-note"
+                        placeholder="Optional note for the hotel admin"
+                        value={handoffNote}
+                        onChange={(event) => setHandoffNote(event.target.value)}
+                        disabled={busy || loading || latestHandoff?.status === "pending"}
+                        maxLength={500}
+                        aria-label="Handoff note for hotel admin"
+                      />
+                      <p style={{ fontSize: 11, color: "#8f8a96", marginTop: 8 }}>
+                        &quot;Send to Hotel&quot; saves and marks the layout as sent. &quot;Request Handoff&quot; asks the assigned hotel admin to review it.
+                      </p>
+                    </>
+                  )}
+
+                  {handoffRequests.length > 0 && (
+                    <div className="fp-handoff-list">
+                      {handoffRequests.slice(0, 5).map((request) => (
+                        <div className="fp-handoff-item" key={request._id}>
+                          <div className="fp-handoff-item-head">
+                            <span className="fp-handoff-date">
+                              {request.requestedAt ? new Date(request.requestedAt).toLocaleString() : "Requested"}
+                            </span>
+                            <span className={`fp-handoff-status ${request.status}`}>{request.status}</span>
+                          </div>
+                          {request.note && <p className="fp-handoff-text">{request.note}</p>}
+                          {request.respondedAt && (
+                            <p className="fp-handoff-text">
+                              Responded {new Date(request.respondedAt).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="fp-handoff-refresh"
+                    onClick={handleRefreshHandoff}
+                    disabled={refreshingHandoff || loading}
+                  >
+                    {refreshingHandoff ? "Refreshing..." : "Refresh Handoff Status"}
+                  </button>
+                </section>
+              )}
+
+              {isHotelMode && isAssignedHotelAdmin && (
+                <section className="fp-panel fp-details-panel">
+                  <div className="fp-panel-heading">
+                    <h2>Pending Handoffs</h2>
+                    <p>Organizer layout review requests</p>
+                  </div>
+                  {hotelHandoffs.length === 0 ? (
+                    <p className="fp-handoff-text">No pending handoff requests.</p>
+                  ) : (
+                    <div className="fp-handoff-list">
+                      {hotelHandoffs.map((request) => (
+                        <div className="fp-handoff-item" key={request._id}>
+                          <div className="fp-handoff-item-head">
+                            <strong style={{ fontSize: 11 }}>{request.eventTitle || "Event layout"}</strong>
+                            <span className="fp-handoff-date">
+                              {request.requestedAt ? new Date(request.requestedAt).toLocaleDateString() : ""}
+                            </span>
+                          </div>
+                          <p className="fp-handoff-text">
+                            {request.organizerName || "Organizer"}
+                            {request.guestCount ? ` · ${request.guestCount} guests` : ""}
+                          </p>
+                          {request.note && <p className="fp-handoff-text">{request.note}</p>}
+                          <div className="fp-handoff-actions">
+                            <button
+                              type="button"
+                              className="fp-handoff-action accept"
+                              onClick={() => handleHotelHandoffResponse(request._id, "accept")}
+                              disabled={busy || respondingHandoffId === request._id}
+                            >
+                              {respondingHandoffId === request._id ? "Saving..." : "Accept"}
+                            </button>
+                            <button
+                              type="button"
+                              className="fp-handoff-action reject"
+                              onClick={() => handleHotelHandoffResponse(request._id, "reject")}
+                              disabled={busy || respondingHandoffId === request._id}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              <CanvasSettingsPanel
+                showGrid={showGrid}
+                zoom={zoom}
+                onToggleGrid={() => setShowGrid((v) => !v)}
+                onZoom={(delta) => setZoom((z) => Math.min(2, Math.max(0.5, Number((z + delta).toFixed(2)))))}
+              />
 
               <section className="fp-panel fp-details-panel">
                 <div className="fp-panel-heading"><h2>Workspace Status</h2></div>

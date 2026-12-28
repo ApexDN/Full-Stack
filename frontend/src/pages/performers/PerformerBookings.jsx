@@ -2,47 +2,46 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import { performerApi, SOCKET_URL, styles } from '../../api/performerApi.js';
+import { performerApi, SOCKET_URL } from '../../api/performerApi.js';
+import EventPicker from '../../components/EventPicker.jsx';
+import PerformerShell, { primaryBtn, row, successBox } from './PerformerShell.jsx';
 
-const STATUS_STYLE = {
-  Pending: { background: '#fef9c3', border: '1px solid #fde047' },
-  Confirmed: { background: '#dcfce7', border: '1px solid #86efac' },
-  Cancelled: { background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b' }
-};
+const isId = (v) => /^[0-9a-fA-F]{24}$/.test(String(v || '').trim());
+const BADGE = { Pending: 'high', Confirmed: 'done', Cancelled: 'todo' };
+const FILTERS = ['', 'Pending', 'Confirmed', 'Cancelled'];
 
 export default function PerformerBookings() {
   const { eventId: routeEventId } = useParams();
   const initialId = routeEventId || localStorage.getItem('eventId') || '';
   const [eventId, setEventId] = useState(initialId);
-  const [activeId, setActiveId] = useState(/^[0-9a-fA-F]{24}$/.test(initialId) ? initialId : '');
+  const [activeId, setActiveId] = useState(isId(initialId) ? initialId : '');
   const [bookings, setBookings] = useState([]);
   const [filter, setFilter] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [live, setLive] = useState('Connecting…');
 
-  const load = useCallback(async (id, status) => {
+  const load = useCallback(async (id) => {
     setError('');
     try {
-      setBookings(await performerApi.bookings(id, status));
+      setBookings(await performerApi.bookings(id));
     } catch (err) {
       setError(err.message);
       setBookings([]);
     }
   }, []);
 
-  function open(e) {
-    e.preventDefault();
-    const id = eventId.trim();
-    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
-      setError('Enter a valid event ID (24 characters).');
+  function open(id) {
+    const clean = String(id || '').trim();
+    if (!isId(clean)) {
+      setError('Choose an event (or paste a valid 24-character event ID).');
       return;
     }
-    localStorage.setItem('eventId', id);
-    setActiveId(id);
+    localStorage.setItem('eventId', clean);
+    setActiveId(clean);
   }
 
-  useEffect(() => { if (activeId) load(activeId, filter); }, [activeId, filter, load]);
+  useEffect(() => { if (activeId) load(activeId); }, [activeId, load]);
 
   // Live updates: refresh when any booking for this event changes (e.g. from another browser)
   useEffect(() => {
@@ -52,12 +51,12 @@ export default function PerformerBookings() {
       // Join the server-authorized event room (PR #13) so event-scoped updates arrive
       if (activeId) socket.emit('room:join', { eventId: activeId });
     });
-    socket.on('connect_error', () => setLive('Offline — log in to get live updates'));
+    socket.on('connect_error', () => setLive('Offline'));
     socket.on('booking.updated', (payload) => {
-      if (payload.eventId === activeId) load(activeId, filter);
+      if (payload.eventId === activeId) load(activeId);
     });
     return () => socket.disconnect();
-  }, [activeId, filter, load]);
+  }, [activeId, load]);
 
   async function act(label, fn) {
     setError('');
@@ -65,7 +64,7 @@ export default function PerformerBookings() {
     try {
       await fn();
       setMessage(label);
-      await load(activeId, filter);
+      await load(activeId);
     } catch (err) {
       setError(err.message);
     }
@@ -85,69 +84,119 @@ export default function PerformerBookings() {
     act('Booking deleted.', () => performerApi.deleteBooking(activeId, b._id));
   };
 
-  const total = bookings.filter((b) => b.status === 'Confirmed').reduce((sum, b) => sum + (b.fee || 0), 0);
+  const count = (s) => bookings.filter((b) => b.status === s).length;
+  const confirmedCost = bookings.filter((b) => b.status === 'Confirmed').reduce((sum, b) => sum + (b.fee || 0), 0);
+  const shown = filter ? bookings.filter((b) => b.status === filter) : bookings;
 
   return (
-    <main style={styles.page}>
-      <Link to="/performers" style={styles.muted}>← Back to catalogue</Link>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-        <h1 style={{ marginBottom: 4 }}>Performer Bookings</h1>
-        <span style={styles.badge}>{live}</span>
-      </div>
-      <p style={styles.muted}>Confirming a booking marks the performer as booked and adds a cue to the Live Stage Console.</p>
-
-      <form onSubmit={open} style={{ ...styles.card, display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
-        <input style={{ ...styles.input, flex: '1 1 260px' }} placeholder="Event ID" value={eventId} onChange={(e) => setEventId(e.target.value)} />
-        <select style={styles.input} value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          <option>Pending</option>
-          <option>Confirmed</option>
-          <option>Cancelled</option>
-        </select>
-        <button style={styles.button} type="submit">Open</button>
-        {activeId && (
-          <>
-            <Link to={`/events/${activeId}/performer-suggestions`} style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>+ Find performers</Link>
-            <Link to={`/events/${activeId}/console`} style={{ ...styles.secondary, textDecoration: 'none', color: '#0f172a' }}>Live console</Link>
-          </>
-        )}
-      </form>
-
-      {error && <p style={styles.error}>{error}</p>}
-      {message && <p style={{ ...styles.error, color: '#166534', background: '#f0fdf4' }}>{message}</p>}
-
-      {activeId && (
-        <p style={styles.muted}>
-          {bookings.length} booking(s) · Confirmed performer cost: LKR {total.toLocaleString()}
-        </p>
+    <PerformerShell
+      title="Bookings"
+      actions={(
+        <>
+          <span className="stitch-clock-pill">
+            <span className="stitch-dot" style={{ background: live === 'Live' ? '#c5fe32' : '#ffb4ab' }} />
+            {live}
+          </span>
+          {activeId ? <Link className="stitch-btn-secondary-dark" to={`/events/${activeId}/console`}>Live Console</Link> : null}
+          {activeId ? (
+            <Link className="stitch-btn-primary" style={primaryBtn} to={`/events/${activeId}/performer-suggestions`}>Find Performers</Link>
+          ) : null}
+        </>
       )}
-      {activeId && bookings.length === 0 && !error && (
-        <p>No bookings yet. Use <strong>Find performers</strong> to book someone.</p>
-      )}
-
-      <section style={{ display: 'grid', gap: 10 }}>
-        {bookings.map((b) => (
-          <article key={b._id} style={{ ...styles.card, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ display: 'grid', gap: 4 }}>
-              <div>
-                <strong>{b.performerName}</strong>{' '}
-                <span style={{ ...styles.badge, ...STATUS_STYLE[b.status] }}>{b.status}</span>
-              </div>
-              <span style={styles.muted}>
-                {b.date?.slice(0, 10)} at {b.startTime} · {b.durationMin} min · LKR {b.fee?.toLocaleString()}
-              </span>
-              {b.notes && <span style={{ fontSize: 13 }}>{b.notes}</span>}
-              {b.status === 'Confirmed' && b.cueId && <span style={{ fontSize: 12, color: '#0f766e' }}>✓ On the run sheet</span>}
-              {b.status === 'Cancelled' && b.cancelReason && <span style={{ fontSize: 12, ...styles.muted }}>Reason: {b.cancelReason}</span>}
-            </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {b.status === 'Pending' && <button style={styles.button} onClick={() => confirm(b)}>Confirm</button>}
-              {b.status !== 'Cancelled' && <button style={styles.secondary} onClick={() => cancel(b)}>Cancel</button>}
-              {b.status !== 'Confirmed' && <button style={styles.danger} onClick={() => remove(b)}>Delete</button>}
-            </div>
-          </article>
-        ))}
+    >
+      <section className="stitch-tasks-head">
+        <div>
+          <h1 className="stitch-tasks-title">Performer Bookings</h1>
+          <p className="stitch-tasks-sub">Confirming a booking marks the performer as booked and adds a cue to the Live Stage Console.</p>
+        </div>
+        <div className="stitch-pill-row">
+          {FILTERS.map((f) => (
+            <button key={f || 'all'} type="button" className={`stitch-pill-btn${filter === f ? ' active' : ''}`} onClick={() => setFilter(f)}>
+              {f ? `${f} (${count(f)})` : `All (${bookings.length})`}
+            </button>
+          ))}
+        </div>
       </section>
-    </main>
+
+      <EventPicker
+        value={eventId}
+        onChange={setEventId}
+        onSelect={open}
+        submitLabel="Open"
+        className="stitch-pick"
+        inputClassName="stitch-dark-input"
+        buttonClassName="stitch-btn-secondary-dark"
+      />
+
+      {error ? <p className="stitch-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
+      {message ? <p style={successBox}>{message}</p> : null}
+
+      {activeId ? (
+        <section className="stitch-metrics">
+          <article className="stitch-metric">
+            <span className="stitch-metric-label">Pending</span>
+            <span className="stitch-metric-value" style={{ color: '#ffb783' }}>{count('Pending')}</span>
+            <span className="stitch-metric-sub">awaiting confirmation</span>
+          </article>
+          <article className="stitch-metric">
+            <span className="stitch-metric-label">Confirmed</span>
+            <span className="stitch-metric-value" style={{ color: '#c5fe32' }}>{count('Confirmed')}</span>
+            <span className="stitch-metric-sub">on the run sheet</span>
+          </article>
+          <article className="stitch-metric">
+            <span className="stitch-metric-label">Cancelled</span>
+            <span className="stitch-metric-value">{count('Cancelled')}</span>
+            <span className="stitch-metric-sub">dates released</span>
+          </article>
+          <article className="stitch-metric">
+            <span className="stitch-metric-label">Confirmed Cost</span>
+            <span className="stitch-metric-value" style={{ color: '#d3bbff' }}>LKR {confirmedCost.toLocaleString()}</span>
+            <span className="stitch-metric-sub">performer fees</span>
+          </article>
+        </section>
+      ) : null}
+
+      {activeId ? (
+        <section className="stitch-task-list">
+          <div className="stitch-task-list-head">
+            <h2 className="stitch-task-list-title">Bookings</h2>
+            <span className="stitch-tpl-count">{shown.length} shown</span>
+          </div>
+
+          {shown.length === 0 && !error ? (
+            <div style={row}>
+              <p className="stitch-task-meta" style={{ margin: 0 }}>No bookings yet. Use <strong>Find Performers</strong> to book someone.</p>
+            </div>
+          ) : null}
+
+          {shown.map((b) => (
+            <div key={b._id} style={row}>
+              <div className="stitch-task-main">
+                <span className="material-symbols-outlined" style={{ color: b.status === 'Confirmed' ? '#c5fe32' : '#ccc3d8' }}>
+                  {b.status === 'Confirmed' ? 'event_available' : b.status === 'Cancelled' ? 'event_busy' : 'schedule'}
+                </span>
+                <div>
+                  <p className={`stitch-task-title${b.status === 'Cancelled' ? ' done' : ''}`}>{b.performerName}</p>
+                  <p className="stitch-task-meta">
+                    {b.date?.slice(0, 10)} at {b.startTime} · {b.durationMin} min · LKR {(b.fee || 0).toLocaleString()}
+                  </p>
+                  {b.notes ? <p className="stitch-task-meta">{b.notes}</p> : null}
+                  {b.status === 'Confirmed' && b.cueId ? <p className="stitch-task-meta" style={{ color: '#c5fe32' }}>✓ On the run sheet</p> : null}
+                  {b.status === 'Cancelled' && b.cancelReason ? <p className="stitch-task-meta">Reason: {b.cancelReason}</p> : null}
+                </div>
+              </div>
+              <div className="stitch-task-side">
+                <span className={`stitch-task-badge ${BADGE[b.status]}`}>{b.status}</span>
+                <div className="stitch-mini-row">
+                  {b.status === 'Pending' ? <button className="stitch-pill-btn" type="button" style={{ color: '#c5fe32' }} onClick={() => confirm(b)}>Confirm</button> : null}
+                  {b.status !== 'Cancelled' ? <button className="stitch-pill-btn" type="button" onClick={() => cancel(b)}>Cancel</button> : null}
+                  {b.status !== 'Confirmed' ? <button className="stitch-pill-btn" type="button" style={{ color: '#ffb4ab' }} onClick={() => remove(b)}>Delete</button> : null}
+                </div>
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </PerformerShell>
   );
 }

@@ -48,3 +48,32 @@ export async function saveHallLayout(hotelId, hallId, data) {
     body: JSON.stringify(data),
   });
 }
+
+export async function sendEventLayout(eventId, layoutId) {
+  return request(`/events/${eventId}/layout/send`, {
+    method: 'POST',
+    body: JSON.stringify(layoutId ? { layoutId } : {}),
+  });
+}
+
+export async function createHandoffRequest(eventId, note = '') {
+  return request(`/events/${eventId}/handoff-requests`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  });
+}
+
+export async function getEventHandoffRequests(eventId) {
+  return request(`/events/${eventId}/handoff-requests`);
+}
+
+export async function getHotelHandoffRequests(status = 'pending') {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/hotel/handoff-requests${query}`);
+}
+
+export async function respondToHotelHandoffRequest(requestId, decision) {
+  return request(`/hotel/handoff-requests/${requestId}/${decision}`, {
+    method: 'PATCH',
+  });
+}

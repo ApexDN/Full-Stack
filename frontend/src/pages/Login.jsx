@@ -7,9 +7,9 @@ function storedUser() {
 }
 
 const DEMO_ROLES = [
-  { label: 'Organizer', email: 'organizer.demo@eventflow.test', password: 'Demo1234' },
+  { label: 'General User', email: 'organizer.demo@eventflow.test', password: 'Demo1234' },
   { label: 'Hotel Admin', email: 'hotel.admin.demo@eventflow.test', password: 'Demo1234' },
-  { label: 'Attendee', email: '', password: '' }
+  { label: 'Artist', email: '', password: '' }
 ];
 
 export default function Login() {
@@ -38,7 +38,8 @@ export default function Login() {
       localStorage.setItem('user', JSON.stringify(body.data.user));
       window.dispatchEvent(new Event('auth-changed'));
       setUser(body.data.user);
-      navigate('/console');
+      const role = body.data.user.role;
+      navigate(role === 'hotel_admin' ? '/hotel-admin' : role === 'artist' ? '/performers' : '/console');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -112,7 +113,7 @@ export default function Login() {
           <div className="relative z-10 flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <h2 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface text-balance">Every cue, floor plan, and ticket in sync.</h2>
-              <p data-design-text-token="body-md" className="font-body text-body-md text-dark-on-surface-variant text-pretty">Coordinate hotel banquet teams, matched performers, and QR gate check-in from one operational workspace.</p>
+              <p data-design-text-token="body-md" className="font-body text-body-md text-dark-on-surface-variant text-pretty">Join events, create and manage your own, perform as an artist, or run hotel operations from one workspace.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-4 border-t border-dark-outline-variant">
@@ -131,7 +132,7 @@ export default function Login() {
         <div className="p-8 lg:p-10 flex flex-col justify-center gap-6">
           <div className="flex flex-col gap-1.5">
             <h1 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-dark-on-surface">Sign in to Marquee</h1>
-            <p data-design-text-token="body-md" className="font-body text-body-md text-dark-on-surface-variant">Access your organizer console, hotel handoffs, or attendee tickets.</p>
+            <p data-design-text-token="body-md" className="font-body text-body-md text-dark-on-surface-variant">Access your events, artist workspace, or hotel operations.</p>
           </div>
 
           {error ? <p role="alert" className="text-body-sm text-dark-error" style={{ margin: 0 }}>{error}</p> : null}
@@ -172,7 +173,7 @@ export default function Login() {
             <span data-design-text-token="label-sm" className="font-body text-label-sm text-dark-on-surface-variant text-center">Quick Demo Role Switch</span>
             <div className="grid grid-cols-3 gap-2">
               {DEMO_ROLES.map((role) => (
-                <button key={role.label} type="button" disabled={loading || !role.email} title={role.email ? `Fill ${role.label} demo account` : 'Register as attendee first'} onClick={() => { setEmail(role.email); setPassword(role.password); doLogin(role.email, role.password); }} className="px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant text-label-sm text-dark-on-surface hover:border-dark-primary transition-colors duration-state-change cursor-pointer disabled:opacity-50" style={{ borderStyle: 'solid', borderWidth: 1 }}>
+                <button key={role.label} type="button" disabled={loading || !role.email} title={role.email ? `Fill ${role.label} demo account` : 'Register this account type first'} onClick={() => { setEmail(role.email); setPassword(role.password); doLogin(role.email, role.password); }} className="px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant text-label-sm text-dark-on-surface hover:border-dark-primary transition-colors duration-state-change cursor-pointer disabled:opacity-50" style={{ borderStyle: 'solid', borderWidth: 1 }}>
                   {role.label}
                 </button>
               ))}

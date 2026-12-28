@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { sendWithResendApi, sendMail } from '../services/mailService.js';
+import { sendWithResendApi, sendMail, buildBrandedEmail } from '../services/mailService.js';
 
 const originalFetch = globalThis.fetch;
 
@@ -41,6 +41,24 @@ describe('Resend API mail provider', () => {
 
     await expect(sendWithResendApi({ to: 'a@b.com', subject: 'x', text: 'y' }))
       .rejects.toThrow(/domain not verified/);
+  });
+
+  test('buildBrandedEmail renders professional template with details + CTA', () => {
+    const html = buildBrandedEmail({
+      title: 'Your performance starts in 30 minutes',
+      intro: 'Hello Singer, please be ready.',
+      details: [{ label: 'Act', value: 'Opening <Band>' }, { label: 'Start time', value: '26 Dec 2026, 13:30' }],
+      ctaLabel: 'Open Live Stage Console',
+      ctaUrl: 'https://example.com/events/1/console'
+    });
+    expect(html).toContain('Marquee');
+    expect(html).toContain('<img');
+    expect(html).toContain('raw.githubusercontent.com/ApexDN/Full-Stack/main/frontend/public/stitch/login/logo.png');
+    expect(html).not.toContain('Secure Role-Based Access');
+    expect(html).toContain('Your performance starts in 30 minutes');
+    expect(html).toContain('Opening &lt;Band&gt;');
+    expect(html).toContain('https://example.com/events/1/console');
+    expect(html).toContain('Open Live Stage Console');
   });
 
   test('sendMail still mocks in test env (no network)', async () => {

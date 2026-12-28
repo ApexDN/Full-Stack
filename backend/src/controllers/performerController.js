@@ -18,7 +18,7 @@ const pick = (body = {}) =>
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Organizers may change only performers they created; platform admins may change any.
+// Members may change only performers they created; platform admins may change any.
 const canModify = (user, performer) =>
   user.role === 'platform_admin' || String(performer.createdBy) === String(user._id);
 

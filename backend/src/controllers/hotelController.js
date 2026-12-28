@@ -3,13 +3,15 @@ import mongoose from 'mongoose';
 import { Hotel } from '../models/Hotel.js';
 import { Menu } from '../models/Menu.js';
 import { User } from '../models/User.js';
+import { Event } from '../models/Event.js';
+import { HallBooking } from '../models/HallBooking.js';
 import { ok, fail } from '../utils/response.js';
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 // Check hotel ownership or admin access
 const isOwnerOrAdmin = (req, hotel) => {
-  if (['organizer', 'platform_admin'].includes(req.user.role)) {
+  if (['member', 'platform_admin'].includes(req.user.role)) {
     return true;
   }
 
@@ -99,6 +101,26 @@ export const updateHotel = async (req, res, next) => {
     delete updates.ownerId;
     delete updates.createdBy;
     delete updates.hotelId;
+    // Only a platform admin may approve or reject a hotel
+    if (req.user.role !== 'platform_admin') delete updates.approvalStatus;
+
+    // Never remove a hall that bookings or events still point to
+    if (Array.isArray(updates.halls)) {
+      const kept = new Set(updates.halls.map((hall) => String(hall._id)));
+      const removed = hotel.halls
+        .map((hall) => hall._id)
+        .filter((hallId) => !kept.has(String(hallId)));
+
+      if (removed.length) {
+        const inUse =
+          (await HallBooking.exists({ hotelId: hotel._id, hallId: { $in: removed }, status: { $ne: 'Cancelled' } })) ||
+          (await Event.exists({ venueId: hotel._id, hallId: { $in: removed }, status: { $ne: 'cancelled' } }));
+
+        if (inUse) {
+          return fail(res, 'This ballroom has active bookings or events', 409);
+        }
+      }
+    }
 
     const updatedHotel = await Hotel.findByIdAndUpdate(
       req.params.id,
@@ -120,7 +142,7 @@ export const deleteHotel = async (req, res, next) => {
     }
 
     // Only organizers and platform admins can delete hotels
-    if (!['organizer', 'platform_admin'].includes(req.user.role)) {
+    if (!['member', 'platform_admin'].includes(req.user.role)) {
       return fail(
         res,
         'You do not have permission to delete hotels',
@@ -136,6 +158,7 @@ export const deleteHotel = async (req, res, next) => {
 
     // Delete associated menus
     await Menu.deleteMany({ hotelId: hotel._id });
+    await HallBooking.deleteMany({ hotelId: hotel._id });
 
     // Unassign Hotel Admin users
     await User.updateMany(

@@ -369,7 +369,7 @@ export default function LiveConsole() {
           <img src="/stitch/live/image_2.png" alt={user?.name || 'Organizer'} />
           <div className="min-w-0">
             <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'organizer' ? 'Lead Producer' : (user?.role || 'Organizer')}</p>
+            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Organizer')}</p>
           </div>
         </div>
       </aside>
@@ -458,7 +458,7 @@ export default function LiveConsole() {
             </section>
           )}
 
-          <div className="stitch-cols">
+          <div className="anim-stagger stitch-cols">
             <section className="stitch-panel">
               <div className="stitch-cal-head">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

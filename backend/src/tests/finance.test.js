@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
 import app from '../app.js';
+import { describeNotification } from '../routes/notificationRoutes.js';
 import { User } from '../models/User.js';
 import { Budget } from '../models/Budget.js';
 import { Expense } from '../models/Expense.js';
@@ -11,7 +12,7 @@ import { Ticket } from '../models/Ticket.js';
 import { signToken } from '../services/tokenService.js';
 
 // These tests fake the database, so they run quickly without MongoDB
-const user = { _id: '6b0000000000000000000001', id: '6b0000000000000000000001', role: 'organizer', isActive: true };
+const user = { _id: '6b0000000000000000000001', id: '6b0000000000000000000001', role: 'member', isActive: true };
 const base = '/api/events/665a1f2b8c9d4e0012345001';
 let auth;
 
@@ -68,4 +69,10 @@ test('marks notifications as read or unread', async () => {
   jest.spyOn(Notification, 'find').mockReturnValue({ sort: () => ({ limit: () => ({ lean: async () => docs }) }) });
   const res = await request(app).get('/api/notifications').set('Authorization', auth);
   expect(res.body.data.map((n) => n.read)).toEqual([true, false]);
+});
+
+test('labels booking and cue reminder notifications', () => {
+  expect(describeNotification({ data: { performerId: 'p1' }, action: 'confirmed' }))
+    .toEqual({ type: 'booking', message: 'Performer booking: confirmed' });
+  expect(describeNotification({ type: 'cue-reminder', reminder: '30min', status: 'sent' }).type).toBe('cue-reminder');
 });

@@ -24,7 +24,7 @@ export function eventAccessFilter(user) {
     return {};
   }
 
-  if (role === 'organizer' && userId) {
+  if (role === 'member' && userId) {
     return { organizerId: userId };
   }
 
