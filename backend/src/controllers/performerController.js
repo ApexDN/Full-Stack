@@ -37,13 +37,13 @@ export const getPerformers = async (req, res, next) => {
 
     // Role-based performer filtering
     const userRole = req.user?.role;
+
+    // Base query: organizer/artist/hotel_admin see only their created performers
     if (userRole === 'organizer' || userRole === 'artist' || userRole === 'hotel_admin') {
-      // These roles can only see performers they created
       const userId = new mongoose.Types.ObjectId(req.user._id);
       let performers = await Performer.find({ createdBy: userId }).sort({ rating: -1, name: 1 });
 
       // Apply optional filters (category, search, status)
-      const { category, search, status } = req.query;
       if (category) {
         performers = performers.filter((p) => p.category === category);
       }
@@ -88,9 +88,9 @@ export const getPerformers = async (req, res, next) => {
           (s) => s.date.toISOString().slice(0, 10) === key && s.status !== 'available'
         ));
       }
-    }
 
-    return ok(res, performers, 'Performers retrieved');
+      return ok(res, performers, 'Performers retrieved');
+    }
   } catch (err) { return next(err); }
 };
 
