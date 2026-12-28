@@ -293,6 +293,45 @@ export default function EventWizard() {
     }
   }
 
+  // Yenara — Open the Floor Planner
+async function handleOpenDesigner() {
+  if (!canEdit || saving) return;
+
+  setSaving(true);
+  setError('');
+  setMessage('');
+
+  let designerTab;
+
+  try {
+    validateStep(0);
+    validateStep(1);
+
+    designerTab = window.open('about:blank', '_blank');
+
+    if (!designerTab) {
+      throw new Error('Please allow pop-ups to open the Floor Planner.');
+    }
+
+    designerTab.opener = null;
+
+    const id = await persistEvent();
+
+    designerTab.location.href = `/events/${id}/floor-plan`;
+
+    setMessage('Event saved. Floor Planner opened in a new tab.');
+
+  } catch (err) {
+    if (designerTab && !designerTab.closed) {
+      designerTab.close();
+    }
+
+    setError(err.message);
+
+  } finally {
+    setSaving(false);
+  }
+}
   // Save information before moving forward
   async function nextStep() {
 
@@ -726,9 +765,14 @@ export default function EventWizard() {
                 will be used by the floor plan module.
               </p>
 
-              <p>
-                Floor plan designer integration is pending.
-              </p>
+             <button
+                 type="button"
+                 className="ew-button primary"
+                 onClick={handleOpenDesigner}
+                 disabled={!canEdit || saving}
+>
+                 {saving ? 'Saving...' : 'Open Floor Plan Designer'}
+            </button>
 
             </div>
 
