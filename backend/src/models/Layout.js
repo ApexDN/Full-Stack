@@ -16,6 +16,18 @@ const layoutItemSchema = new mongoose.Schema(
   { _id: false, id: false },
 );
 
+const wallSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    x1: { type: Number, required: true, min: 0 },
+    y1: { type: Number, required: true, min: 0 },
+    x2: { type: Number, required: true, min: 0 },
+    y2: { type: Number, required: true, min: 0 },
+    lengthMeters: { type: Number, required: true, min: 0 },
+  },
+  { _id: false, id: false },
+);
+
 const layoutSchema = new mongoose.Schema(
   {
     eventId: {
@@ -48,6 +60,20 @@ const layoutSchema = new mongoose.Schema(
       type: Number,
       default: 800,
       min: 1,
+    },
+    widthMeters: {
+      type: Number,
+      default: null,
+      min: 1,
+    },
+    heightMeters: {
+      type: Number,
+      default: null,
+      min: 1,
+    },
+    walls: {
+      type: [wallSchema],
+      default: [],
     },
     items: {
       type: [layoutItemSchema],

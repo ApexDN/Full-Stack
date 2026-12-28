@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 import { API_URL, authHeaders, getUser } from "../auth.js";
 
@@ -721,7 +722,13 @@ export default function HotelManagement() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 mt-6">
+                <div className="flex flex-wrap gap-2 mt-6">
+                  <Link
+                    to={`/hotels/${hotel._id}/halls/${hall.id}/layout`}
+                    className="w-full border border-[#D3BBFF] text-[#D3BBFF] text-center rounded-lg py-2"
+                  >
+                    Design wall plan
+                  </Link>
                   <button
                     onClick={() => openEditHall(hall)}
                     className="flex-1 border border-[#C5FE32] text-[#C5FE32] rounded-lg py-2"

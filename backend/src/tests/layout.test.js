@@ -5,12 +5,14 @@ import { signToken } from '../services/tokenService.js';
 const mockUserState = { findById: jest.fn() };
 const mockEventState = { findOne: jest.fn() };
 const mockHotelState = { exists: jest.fn() };
+const mockHallLayoutState = { findOne: jest.fn() };
 const mockLayoutState = {
   find: jest.fn(),
   findOne: jest.fn(),
   create: jest.fn(),
 };
 const mockEmit = jest.fn();
+const mockSendMail = jest.fn();
 
 jest.unstable_mockModule('../models/User.js', () => ({
   User: mockUserState,
@@ -25,12 +27,20 @@ jest.unstable_mockModule('../models/Event.js', () => ({
 jest.unstable_mockModule('../models/Hotel.js', () => ({
   Hotel: mockHotelState,
 }));
+jest.unstable_mockModule('../models/HallLayout.js', () => ({
+  HallLayout: mockHallLayoutState,
+}));
 jest.unstable_mockModule('../models/Layout.js', () => ({
   Layout: mockLayoutState,
 }));
 jest.unstable_mockModule('../services/eventBus.js', () => ({
   eventBus: { emit: mockEmit, on: jest.fn(), setMaxListeners: jest.fn() },
   emitDomain: jest.fn(),
+}));
+jest.unstable_mockModule('../services/mailService.js', () => ({
+  sendMail: mockSendMail,
+  buildBrandedEmail: jest.fn(() => '<html></html>'),
+  formatEmailDateTime: jest.fn((value) => String(value)),
 }));
 
 const app = (await import('../app.js')).default;
@@ -41,6 +51,7 @@ const HOTEL_ADMIN_ID = '665a1f2b8c9d4e0012345676';
 const ATTENDEE_ID = '665a1f2b8c9d4e0012345679';
 const VENUE_ID = '665a1f2b8c9d4e0012345701';
 const OTHER_VENUE_ID = '665a1f2b8c9d4e0012345702';
+const HALL_ID = '665a1f2b8c9d4e0012345711';
 const EVENT_ID = '665a1f2b8c9d4e0012345601';
 const DRAFT_EVENT_ID = '665a1f2b8c9d4e0012345602';
 const NO_VENUE_EVENT_ID = '665a1f2b8c9d4e0012345603';
@@ -59,11 +70,19 @@ const item = (overrides = {}) => ({
   ...overrides,
 });
 
+const walls = [
+  { id: 'w1', x1: 0, y1: 0, x2: 10, y2: 0, lengthMeters: 10 },
+  { id: 'w2', x1: 10, y1: 0, x2: 10, y2: 6, lengthMeters: 6 },
+  { id: 'w3', x1: 10, y1: 6, x2: 0, y2: 6, lengthMeters: 10 },
+  { id: 'w4', x1: 0, y1: 6, x2: 0, y2: 0, lengthMeters: 6 },
+];
+
 const EVENTS = [
   {
     _id: { toString: () => EVENT_ID },
     organizerId: ORGANIZER_ID,
     venueId: VENUE_ID,
+    hallId: HALL_ID,
     status: 'published',
     moderationStatus: 'approved',
   },
@@ -71,6 +90,7 @@ const EVENTS = [
     _id: { toString: () => DRAFT_EVENT_ID },
     organizerId: ORGANIZER_ID,
     venueId: VENUE_ID,
+    hallId: null,
     status: 'draft',
     moderationStatus: 'pending',
   },
@@ -78,6 +98,7 @@ const EVENTS = [
     _id: { toString: () => NO_VENUE_EVENT_ID },
     organizerId: ORGANIZER_ID,
     venueId: null,
+    hallId: null,
     status: 'draft',
     moderationStatus: 'pending',
   },
@@ -114,7 +135,11 @@ function makeLayout(data) {
     _id: data._id || LAYOUT_ID,
     eventId: String(data.eventId),
     venueId: data.venueId ? String(data.venueId) : null,
+    hallId: data.hallId ? String(data.hallId) : null,
     name: data.name || '',
+    widthMeters: data.widthMeters ?? null,
+    heightMeters: data.heightMeters ?? null,
+    walls: data.walls || [],
     items: data.items || [],
     status: data.status || 'draft',
     sentAt: data.sentAt || null,
@@ -128,12 +153,25 @@ function makeLayout(data) {
     async deleteOne() {
       layouts = layouts.filter((layout) => layout._id !== this._id);
     },
+    toObject() {
+      return {
+        _id: this._id,
+        eventId: this.eventId,
+        venueId: this.venueId,
+        hallId: this.hallId,
+        widthMeters: this.widthMeters,
+        heightMeters: this.heightMeters,
+        walls: this.walls,
+        items: this.items,
+      };
+    },
   };
 }
 
 beforeEach(() => {
   layouts = [];
   mockEmit.mockClear();
+  mockSendMail.mockClear();
 
   mockUserState.findById.mockImplementation((id) => ({
     select: jest.fn().mockResolvedValue(USERS[String(id)] || null),
@@ -144,6 +182,9 @@ beforeEach(() => {
   });
 
   mockHotelState.exists.mockResolvedValue(true);
+  mockHallLayoutState.findOne.mockReturnValue({
+    select: jest.fn().mockResolvedValue({ walls }),
+  });
 
   mockLayoutState.find.mockImplementation((query) => {
     const result = layouts.filter((layout) => matches(layout, query));
@@ -286,6 +327,35 @@ describe('Layout API (no DB)', () => {
     });
     expect(payload.data.items).toEqual([item()]);
     expect(JSON.stringify(payload)).not.toContain('password');
+  });
+
+  it('emails a saved own-place floor plan as a JSON attachment', async () => {
+    const home = `/api/events/${NO_VENUE_EVENT_ID}/layout`;
+    const created = await auth('post', home, ORGANIZER_ID).send({
+      widthMeters: 10,
+      heightMeters: 6,
+      canvasWidth: 500,
+      canvasHeight: 300,
+      walls,
+      items: [item()],
+    });
+    expect(created.status).toBe(201);
+
+    const sent = await auth('post', `${home}/email`, ORGANIZER_ID).send({
+      layoutId: created.body.data._id,
+      email: 'venue@example.com',
+    });
+    expect(sent.status).toBe(200);
+    expect(mockSendMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'venue@example.com',
+      attachments: [expect.objectContaining({ filename: 'event-floor-plan.json' })],
+    }));
+
+    const invalid = await auth('post', `${home}/email`, ORGANIZER_ID).send({
+      layoutId: created.body.data._id,
+      email: 'not-an-email',
+    });
+    expect(invalid.status).toBe(400);
   });
 
   it('refuses to send empty layouts or layouts for events without a venue', async () => {

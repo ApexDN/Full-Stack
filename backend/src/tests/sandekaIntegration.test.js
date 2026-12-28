@@ -25,6 +25,15 @@ test('report money and check-ins, handoff queue, halls and bookings', async () =
   const stranger = await make('hotel_admin', 'str', { hotelId: (await Hotel.create({ name: 'O', location: 'L', contact: 'c', createdBy: org._id }))._id });
   const hallId = hotel.halls[0]._id;
   const event = await Event.create({ title: 'E', description: 'd', category: 'c', date: new Date('2027-03-01'), startTime: '10:00', endTime: '11:00', venueId: hotel._id, hallId, guestCount: 100, organizerId: org._id, status: 'published' });
+  const availabilityUrl = `/api/hotels/${hotel._id}/hall-availability?eventId=${event._id}`;
+  const hallAvailability = await call('get', availabilityUrl, org);
+  expect(hallAvailability.status).toBe(200);
+  expect(hallAvailability.body.data.halls[0]).toMatchObject({
+    _id: String(hallId),
+    available: true,
+    capacity: 200,
+  });
+  expect((await call('get', availabilityUrl, otherOrg)).status).toBe(404);
 
   const tier = await TicketTier.create({ eventId: event._id, name: 'A', price: 1000, quantity: 50, sold: 2 });
   const base = { eventId: event._id, tierId: tier._id, userId: org._id, attendee: { name: 'n', email: 'n@x.com' } };
@@ -54,6 +63,11 @@ test('report money and check-ins, handoff queue, halls and bookings', async () =
   expect(saved.body.data).toMatchObject({ email: 'a@b.lk', approvalStatus: 'pending' });
   expect(saved.body.data.halls[0]).toMatchObject({ _id: String(hallId), facilities: ['Stage'], status: 'Maintenance' });
   expect((await call('put', hotelUrl, admin).send({ halls: [] })).status).toBe(409);
+  const maintenanceAvailability = await call('get', availabilityUrl, org);
+  expect(maintenanceAvailability.body.data.halls[0]).toMatchObject({
+    available: false,
+    reason: 'Maintenance',
+  });
 
   const bookings = `${hotelUrl}/hall-bookings`;
   const body = { hallId: String(hallId), eventName: 'W', date: '2027-04-01', guestCount: 10, contactPerson: 'p', contactNumber: '077' };

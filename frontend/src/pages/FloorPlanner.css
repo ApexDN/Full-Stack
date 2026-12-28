@@ -818,6 +818,14 @@ button.fp-nav-item {
     grid-template-columns: 1fr 1fr;
   }
 
+  .fp-room-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .fp-room-controls p {
+    grid-column: auto;
+  }
+
   .fp-canvas-loading {
     min-height: 350px;
   }
@@ -888,6 +896,107 @@ button.fp-nav-item {
   flex-direction: column;
   gap: 8px;
   margin-top: 12px;
+}
+
+.fp-room-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.fp-room-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--fp-muted);
+  font-size: 11px;
+}
+
+.fp-room-controls input,
+.fp-room-controls select,
+.fp-details-panel input {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--fp-border);
+  border-radius: 6px;
+  background: var(--fp-surface-low);
+  color: var(--fp-text);
+  font: inherit;
+}
+
+.fp-room-controls input:focus,
+.fp-room-controls select:focus,
+.fp-details-panel input:focus {
+  outline: 2px solid var(--fp-purple);
+  outline-offset: 1px;
+}
+
+.fp-room-controls p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--fp-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.fp-error {
+  border-color: #a83d4a;
+  border-left: 3px solid #ff929c;
+}
+
+.fp-empty-canvas {
+  min-height: 390px;
+  margin-top: 14px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 1px dashed var(--fp-border);
+  border-radius: 5px;
+  background: var(--fp-surface);
+  color: var(--fp-muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+.fp-wall-properties {
+  margin-top: 15px;
+  padding: 11px;
+  border: 1px solid var(--fp-border);
+  border-radius: 6px;
+  background: var(--fp-surface-low);
+}
+
+.fp-wall-properties label,
+.fp-field-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--fp-muted);
+  font-size: 11px;
+}
+
+.fp-wall-properties input {
+  margin-top: 7px;
+}
+
+.fp-subheading {
+  margin-top: 22px;
+}
+
+.fp-full-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.legend-wall {
+  background: var(--fp-text);
+}
+
+.fp-handoff-item + .fp-handoff-item {
+  margin-top: 9px;
 }
 
 .fp-handoff-item {

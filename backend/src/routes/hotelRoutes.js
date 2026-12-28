@@ -4,6 +4,7 @@ import {
   createHotel,
   getHotels,
   getHotelById,
+  getHallAvailability,
   updateHotel,
   deleteHotel,
   assignHotelAdmin
@@ -34,6 +35,12 @@ router.patch(
   '/:id/assign-admin/:userId',
   allowRoles('platform_admin'),
   assignHotelAdmin
+);
+
+router.get(
+  '/:id/hall-availability',
+  allowRoles('member', 'platform_admin'),
+  getHallAvailability
 );
 
 // Get Hotel By ID

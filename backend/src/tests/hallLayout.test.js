@@ -41,20 +41,38 @@ const USERS = {
 const HOTEL = {
   _id: HOTEL_ID,
   halls: {
-    id: (id) => (String(id) === HALL_ID ? { _id: HALL_ID, name: 'Grand Hall', width: 1200, height: 800, capacity: 300 } : null),
+    id: (id) => (String(id) === HALL_ID ? { _id: HALL_ID, name: 'Grand Hall', width: 20, height: 10, capacity: 300 } : null),
   },
 };
 
-const item = (overrides = {}) => ({
-  id: 'table-1',
-  type: 'round-table',
-  x: 10,
-  y: 20,
-  w: 100,
-  h: 100,
-  rotation: 0,
-  label: 'Table 1',
-  color: '#7d39eb',
+const wall = (id, x1, y1, x2, y2) => ({
+  id,
+  x1,
+  y1,
+  x2,
+  y2,
+  lengthMeters: Number(Math.hypot(x2 - x1, y2 - y1).toFixed(2)),
+});
+
+const hallWalls = [
+  wall('wall-1', 0, 0, 20, 0),
+  wall('wall-2', 20, 0, 20, 10),
+  wall('wall-3', 20, 10, 0, 10),
+  wall('wall-4', 0, 10, 0, 0),
+];
+
+const hallDimensions = {
+  widthMeters: 20,
+  heightMeters: 10,
+};
+
+const invalidWall = (overrides = {}) => ({
+  id: 'wall-bad',
+  x1: 0,
+  y1: 0,
+  x2: 20,
+  y2: 0,
+  lengthMeters: 19,
   ...overrides,
 });
 
@@ -69,9 +87,9 @@ function makeLayout(data) {
     _id: '665a1f2b8c9d4e0012345801',
     hotelId: HOTEL_ID,
     hallId: HALL_ID,
-    canvasWidth: data.canvasWidth ?? 1200,
-    canvasHeight: data.canvasHeight ?? 800,
-    items: data.items ?? [],
+    widthMeters: data.widthMeters,
+    heightMeters: data.heightMeters,
+    walls: data.walls ?? [],
     updatedBy: data.updatedBy ?? null,
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
@@ -115,9 +133,9 @@ describe('Hall base layout API (no DB)', () => {
     expect(res.body.data).toMatchObject({
       hotelId: HOTEL_ID,
       hallId: HALL_ID,
-      canvasWidth: 1200,
-      canvasHeight: 800,
-      items: [],
+      widthMeters: 20,
+      heightMeters: 10,
+      walls: [],
       exists: false,
     });
     expect(res.body.data.hall.name).toBe('Grand Hall');
@@ -125,44 +143,54 @@ describe('Hall base layout API (no DB)', () => {
 
   it('saves and updates the hall base layout for the authorized hotel admin', async () => {
     const created = await auth('put', base, HOTEL_ADMIN_ID).send({
-      canvasWidth: 1400,
-      canvasHeight: 900,
-      items: [item()],
+      ...hallDimensions,
+      walls: hallWalls,
       status: 'sent',
     });
     expect(created.status).toBe(400);
     expect(created.body.message).toBe('Field is not editable: status');
 
     const saved1 = await auth('put', base, HOTEL_ADMIN_ID).send({
-      canvasWidth: 1400,
-      canvasHeight: 900,
-      items: [item()],
+      widthMeters: 24,
+      heightMeters: 14,
+      walls: hallWalls,
     });
     expect(saved1.status).toBe(200);
     expect(saved1.body.data).toMatchObject({
       hotelId: HOTEL_ID,
       hallId: HALL_ID,
-      canvasWidth: 1400,
-      canvasHeight: 900,
+      widthMeters: 24,
+      heightMeters: 14,
       updatedBy: HOTEL_ADMIN_ID,
       exists: true,
     });
-    expect(saved1.body.data.items).toEqual([item()]);
+    expect(saved1.body.data.walls).toEqual(hallWalls);
 
     const fetched = await auth('get', base, ORGANIZER_ID);
     expect(fetched.status).toBe(200);
-    expect(fetched.body.data.items).toEqual([item()]);
-    expect(fetched.body.data.canvasWidth).toBe(1400);
+    expect(fetched.body.data.walls).toEqual(hallWalls);
+    expect(fetched.body.data.widthMeters).toBe(24);
   });
 
-  it('rejects invalid items, dimensions, hotels and halls', async () => {
-    const badItem = await auth('put', base, HOTEL_ADMIN_ID).send({ items: [item({ w: -5 })] });
-    expect(badItem.status).toBe(400);
-    expect(badItem.body.message).toContain('non-negative');
+  it('rejects furniture fields, invalid walls, dimensions, hotels and halls', async () => {
+    const furniture = await auth('put', base, HOTEL_ADMIN_ID).send({ items: [] });
+    expect(furniture.status).toBe(400);
+    expect(furniture.body.message).toBe('Field is not editable: items');
 
-    const badCanvas = await auth('put', base, HOTEL_ADMIN_ID).send({ canvasWidth: 0 });
-    expect(badCanvas.status).toBe(400);
-    expect(badCanvas.body.message).toBe('canvasWidth must be a positive number');
+    const badWall = await auth('put', base, HOTEL_ADMIN_ID).send({
+      ...hallDimensions,
+      walls: [invalidWall()],
+    });
+    expect(badWall.status).toBe(400);
+    expect(badWall.body.message).toContain('lengthMeters must match');
+
+    const badDimensions = await auth('put', base, HOTEL_ADMIN_ID).send({
+      widthMeters: 0,
+      heightMeters: 10,
+      walls: hallWalls,
+    });
+    expect(badDimensions.status).toBe(400);
+    expect(badDimensions.body.message).toBe('widthMeters must be between 1 and 500 metres');
 
     const badHotel = await auth('get', `/api/hotels/665a1f2b8c9d4e0012345702/halls/${HALL_ID}/layout`, HOTEL_ADMIN_ID);
     expect(badHotel.status).toBe(403);
@@ -175,7 +203,10 @@ describe('Hall base layout API (no DB)', () => {
   });
 
   it('does not allow platform admin to edit the hotel-owned base hall layout', async () => {
-    const res = await auth('put', base, PLATFORM_ADMIN_ID).send({ items: [item()] });
+    const res = await auth('put', base, PLATFORM_ADMIN_ID).send({
+      ...hallDimensions,
+      walls: hallWalls,
+    });
     expect(res.status).toBe(403);
     expect((await auth('get', base, PLATFORM_ADMIN_ID)).status).toBe(200);
   });
