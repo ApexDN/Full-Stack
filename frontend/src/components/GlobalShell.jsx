@@ -11,7 +11,7 @@ function buildNav(eventId, role) {
       { group: 'Artist Workspace', items: [
         { label: 'My Requests', icon: 'inbox', to: '/artist/requests' },
         { label: 'My Bookings', icon: 'event_available', to: '/bookings' },
-        { label: 'My Profile', icon: 'artist', to: '/performers' },
+        { label: 'Performer Catalogue', icon: 'artist', to: '/performers' },
         { label: 'Notifications', icon: 'notifications', to: '/notifications' },
         { label: 'Account Settings', icon: 'settings', to: '/profile' },
       ]},

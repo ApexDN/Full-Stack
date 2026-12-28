@@ -34,23 +34,63 @@ const validationFail = (res, err) => {
 export const getPerformers = async (req, res, next) => {
   try {
     const { category, search, status, availableOn } = req.query;
-    const filter = {};
-    if (category) filter.category = category;
-    if (status) filter.listingStatus = status;
-    if (search) filter.name = { $regex: escapeRegex(String(search)), $options: 'i' };
 
-    let performers = await Performer.find(filter).sort({ rating: -1, name: 1 });
+    // Role-based performer filtering
+    const userRole = req.user?.role;
 
-    if (availableOn) {
-      const day = toUtcDay(availableOn);
-      if (!day) return fail(res, 'availableOn must be a valid date', 400);
-      const key = day.toISOString().slice(0, 10);
-      performers = performers.filter((p) => !p.availability.some(
-        (s) => s.date.toISOString().slice(0, 10) === key && s.status !== 'available'
-      ));
+    // Base query: organizer/artist/hotel_admin see only their created performers
+    if (userRole === 'organizer' || userRole === 'artist' || userRole === 'hotel_admin') {
+      const userId = new mongoose.Types.ObjectId(req.user._id);
+      let performers = await Performer.find({ createdBy: userId }).sort({ rating: -1, name: 1 });
+
+      // Apply optional filters (category, search, status)
+      if (category) {
+        performers = performers.filter((p) => p.category === category);
+      }
+      if (search) {
+        const regex = new RegExp(search, 'i');
+        performers = performers.filter((p) => regex.test(p.name));
+      }
+      if (status) {
+        performers = performers.filter((p) => p.listingStatus === status);
+      }
+
+      if (availableOn) {
+        const day = toUtcDay(availableOn);
+        if (!day) return fail(res, 'availableOn must be a valid date', 400);
+        const key = day.toISOString().slice(0, 10);
+        performers = performers.filter((p) => !p.availability.some(
+          (s) => s.date.toISOString().slice(0, 10) === key && s.status !== 'available'
+        ));
+      }
+
+      return ok(res, performers, 'Performers retrieved');
+    } else {
+      // Member / general user: see all performers, with optional filters
+      let performers = await Performer.find({});
+
+      if (category) {
+        performers = performers.filter((p) => p.category === category);
+      }
+      if (status) {
+        performers = performers.filter((p) => p.listingStatus === status);
+      }
+      if (search) {
+        const regex = new RegExp(search, 'i');
+        performers = performers.filter((p) => regex.test(p.name));
+      }
+
+      if (availableOn) {
+        const day = toUtcDay(availableOn);
+        if (!day) return fail(res, 'availableOn must be a valid date', 400);
+        const key = day.toISOString().slice(0, 10);
+        performers = performers.filter((p) => !p.availability.some(
+          (s) => s.date.toISOString().slice(0, 10) === key && s.status !== 'available'
+        ));
+      }
+
+      return ok(res, performers, 'Performers retrieved');
     }
-
-    return ok(res, performers, 'Performers retrieved');
   } catch (err) { return next(err); }
 };
 

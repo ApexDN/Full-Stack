@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { User, ARTIST_TYPES } from '../models/User.js';
-import { signToken } from '../services/tokenService.js';
+import { Performer } from '../models/Performer.js';
 import { ok, fail } from '../utils/response.js';
+import { signToken } from '../services/tokenService.js';
 import { sendMail, buildBrandedEmail } from '../services/mailService.js';
 
 const RESET_MINUTES = 30;
@@ -88,6 +89,19 @@ export async function updateMe(req, res) {
     }
 
     await user.save();
+
+    // Keep linked performer profile in sync for artist accounts
+    if (user.role === 'artist') {
+      const categoryByType = { Singer: 'singer', Band: 'band', Dancer: 'dancer', DJ: 'dj', Musician: 'instrumentalist', Other: 'other' };
+      const perf = await Performer.findOne({ userId: user._id });
+      if (perf) {
+        if (name !== undefined) perf.name = user.name;
+        if (phone !== undefined) perf.contactPhone = user.phone || '';
+        if (artistType !== undefined) perf.category = categoryByType[user.artistType] || perf.category;
+        await perf.save();
+      }
+    }
+
     return ok(res, user.toJSON(), 'Profile updated');
   } catch (err) {
     return fail(res, err.message, 500);

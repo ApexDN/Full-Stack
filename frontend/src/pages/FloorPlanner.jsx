@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import "./FloorPlanner.css";
 import FloorPlanCanvas from "../components/FloorPlanCanvas.jsx";
-import FloorPlannerSidebar from "../components/floorPlanner/FloorPlannerSidebar.jsx";
 import FloorPlannerTopBar from "../components/floorPlanner/FloorPlannerTopBar.jsx";
 import CanvasSettingsPanel from "../components/floorPlanner/CanvasSettingsPanel.jsx";
 import { API_URL, getToken, getUser } from "../auth.js";
@@ -510,9 +509,7 @@ function FloorPlanner({ mode }) {
 
   return (
     <div className="fp-app">
-      <FloorPlannerSidebar user={user} isHotelMode={isHotelMode} />
-
-      <main className="fp-main">
+<main className="fp-main">
         <FloorPlannerTopBar
           pageTitle={pageTitle}
           isHotelEvent={isHotelEvent}

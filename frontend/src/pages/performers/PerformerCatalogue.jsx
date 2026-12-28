@@ -41,6 +41,7 @@ export default function PerformerCatalogue() {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function load(current = filters) {
@@ -73,10 +74,12 @@ export default function PerformerCatalogue() {
   async function save(e) {
     e.preventDefault();
     setError('');
+    setSuccess('');
     try {
       if (editingId) await performerApi.update(editingId, toPayload(form));
       else await performerApi.create(toPayload(form));
       setShowForm(false);
+      setSuccess(editingId ? 'Performer updated.' : 'Performer created.');
       await load();
     } catch (err) {
       setError(err.message);
@@ -171,6 +174,7 @@ export default function PerformerCatalogue() {
       </form>
 
       {error ? <p className="stitch-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
+      {success ? <p style={{ margin: 0, color: '#c5fe32', fontSize: 13 }}>{success}</p> : null}
 
       {showForm ? (
         <form onSubmit={save} className="stitch-section-panel" style={{ display: 'grid', gap: 14 }}>
