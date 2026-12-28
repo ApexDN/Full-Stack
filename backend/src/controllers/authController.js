@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { User, ARTIST_TYPES } from '../models/User.js';
 import { Performer } from '../models/Performer.js';
 import { ok, fail } from '../utils/response.js';
-import signToken from '../services/tokenService.js';
+import { signToken } from '../services/tokenService.js';
 import { sendMail, buildBrandedEmail } from '../services/mailService.js';
 
 const RESET_MINUTES = 30;
