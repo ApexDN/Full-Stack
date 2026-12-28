@@ -38,7 +38,7 @@ export default function TasksTemplates() {
   const [creating, setCreating] = useState(false);
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [showTplForm, setShowTplForm] = useState(false);
-  const [form, setForm] = useState({ title: '', description: '', priority: 'Medium', dueDate: '', status: 'To Do' });
+  const [form, setForm] = useState({ title: '', description: '', priority: 'Medium', dueDate: '', dueTime: '', status: 'To Do' });
   const [requirements, setRequirements] = useState([]);
   const [reqCreating, setReqCreating] = useState(false);
   const [reqSavingId, setReqSavingId] = useState('');
@@ -105,12 +105,13 @@ export default function TasksTemplates() {
     setCreating(true);
     setError('');
     try {
+      const due = form.dueDate ? new Date(`${form.dueDate}T${form.dueTime || '09:00'}`).toISOString() : null;
       const payload = {
         title: form.title.trim(),
         description: form.description.trim(),
         priority: form.priority,
         status: form.status,
-        ...(form.dueDate ? { dueDate: new Date(form.dueDate).toISOString() } : {})
+        ...(due ? { dueDate: due } : {})
       };
       const res = await fetch(`${API_URL}/events/${id}/tasks`, {
         method: 'POST',
@@ -121,7 +122,7 @@ export default function TasksTemplates() {
       if (!res.ok || body.success === false) throw new Error(body.message || 'Could not add task');
       setLoadedEventId(id);
       setTasks((prev) => [body.data, ...prev]);
-      setForm({ title: '', description: '', priority: 'Medium', dueDate: '', status: 'To Do' });
+      setForm({ title: '', description: '', priority: 'Medium', dueDate: '', dueTime: '', status: 'To Do' });
       setShowTaskForm(false);
     } catch (err) {
       setError(err.message);
@@ -321,40 +322,9 @@ export default function TasksTemplates() {
   const firstBlocked = tasks.find((t) => t.status === 'Blocked');
 
   return (
-    <div className="stitch-root stitch-shell">
-      <aside className="stitch-sidebar">
-        <div>
-          <Link className="stitch-side-brand" to="/">
-            <img src="/stitch/tasks/image_1.png" alt="Marquee Logo" />
-            <span>Marquee</span>
-          </Link>
-          <nav aria-label="Organizer navigation">
-            {SIDEBAR.map(([group, items]) => (
-              <div key={group} className="stitch-nav-group">
-                <span className="stitch-nav-title">{group}</span>
-                {items.map(([label, icon, to]) => {
-                  const active = to === '/tasks';
-                  const content = (<><span className="material-symbols-outlined">{icon}</span><span>{label}</span></>);
-                  return to ? (
-                    <Link key={label} to={to} className={`stitch-nav-item${active ? ' active' : ''}`}>{content}</Link>
-                  ) : (
-                    <span key={label} className="stitch-nav-item" style={{ opacity: 0.6 }}>{content}</span>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
-        </div>
-        <div className="stitch-side-user">
-          <img src="/stitch/tasks/image_2.png" alt={user?.name || 'Organizer'} />
-          <div className="min-w-0">
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Organizer')}</p>
-          </div>
-        </div>
-      </aside>
-
+    <div className="stitch-root" style={{minHeight:"100%"}}>
       <div className="stitch-main">
+
         <header className="stitch-topbar">
           <div className="stitch-crumb">
             <span>Organizer</span>
@@ -432,26 +402,66 @@ export default function TasksTemplates() {
           </section>
 
           {showTaskForm ? (
-            <form onSubmit={createTask} className="stitch-addform">
-              <input className="stitch-dark-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Task title *" aria-label="Task title" />
-              <input className="stitch-dark-input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" aria-label="Description" />
-              <select className="stitch-dark-input" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} aria-label="Priority">
-                <option>Low</option><option>Medium</option><option>High</option>
-              </select>
-              <input className="stitch-dark-input" type="datetime-local" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} aria-label="Due date" />
-              <select className="stitch-dark-input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} aria-label="Status">
-                {STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-              <button className="stitch-btn-primary" style={{ marginTop: 0 }} type="submit" disabled={creating}>{creating ? 'Adding…' : 'Add task'}</button>
-            </form>
+            <div style={{ position: 'fixed', inset: 0, background: 'rgba(9,7,12,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }} onClick={() => setShowTaskForm(false)}>
+              <form onSubmit={createTask} onClick={(e) => e.stopPropagation()} style={{ width: 'min(720px, 100%)', background: '#1a1621', border: '1px solid #4a4455', borderRadius: 20, padding: 28, display: 'grid', gap: 18, boxShadow: '0 24px 80px rgba(0,0,0,.5)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'start' }}>
+                  <div>
+                    <p style={{ margin: 0, color: '#c5fe32', fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Task</p>
+                    <h3 style={{ margin: '6px 0 0', color: '#e8dfee', fontSize: 28, fontFamily: 'Outfit, sans-serif' }}>Add New Task</h3>
+                    <p style={{ margin: '8px 0 0', color: '#ccc3d8', fontSize: 14 }}>Create a task for your event checklist.</p>
+                  </div>
+                  <button type="button" className="stitch-icon-btn" aria-label="Close" onClick={() => setShowTaskForm(false)}><span className="material-symbols-outlined">close</span></button>
+                </div>
+
+                <label style={{ display: 'grid', gap: 6 }}>
+                  <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Task Title *</span>
+                  <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Confirm venue setup" required />
+                </label>
+
+                <label style={{ display: 'grid', gap: 6 }}>
+                  <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Description</span>
+                  <textarea className="stitch-input no-icon" style={{ minHeight: 90, resize: 'vertical' }} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Task details" />
+                </label>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 14 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Due Date</span>
+                    <input className="stitch-input no-icon" type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Due Time</span>
+                    <input className="stitch-input no-icon" type="time" value={form.dueTime} onChange={(e) => setForm({ ...form, dueTime: e.target.value })} />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Priority</span>
+                    <select className="stitch-input no-icon" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+                      <option>Low</option><option>Medium</option><option>High</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Status</span>
+                    <select className="stitch-input no-icon" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                      {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                  </label>
+                </div>
+
+                {error ? <p style={{ margin: 0, color: '#ffb4ab', fontSize: 13 }}>{error}</p> : null}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4, borderTop: '1px solid #37333d', paddingTop: 18 }}>
+                  <button type="button" className="stitch-btn-secondary" style={{ marginTop: 0 }} onClick={() => setShowTaskForm(false)}>Cancel</button>
+                  <button className="stitch-btn-primary" style={{ marginTop: 0, minWidth: 160 }} type="submit" disabled={creating}>{creating ? 'Adding…' : 'Add Task'}</button>
+                </div>
+              </form>
+            </div>
           ) : null}
 
           <div className="stitch-task-cols">
             <section className="stitch-task-list">
-              <div className="stitch-task-list-head">
-                <h2 className="stitch-task-list-title">{loadedEventId ? 'Task List' : 'Task List — load an event first'}</h2>
+              <div className="stitch-task-list-head" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <h2 className="stitch-task-list-title" style={{ margin: 0, lineHeight: 1.2 }}>{loadedEventId ? 'Task List' : 'Task List'}</h2>
                 <span className="stitch-task-date">{new Date().toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase()}</span>
               </div>
+              {!loadedEventId ? <p style={{ padding: '0 16px 12px', color: '#ccc3d8', margin: 0, fontSize: 13 }}>Load an event to view and manage tasks.</p> : null}
               <div>
                 {!loading && visibleTasks.length === 0 ? (
                   <p style={{ padding: 16, color: '#ccc3d8', margin: 0 }}>No tasks found{filter !== 'All' ? ` for “${filter}”` : ''}.</p>
@@ -460,8 +470,8 @@ export default function TasksTemplates() {
                   const badge = taskBadge(task);
                   const done = task.status === 'Completed';
                   return (
-                    <div key={task._id} className="stitch-task-row" style={{ opacity: done ? 0.85 : 1 }}>
-                      <div className="stitch-task-main">
+                    <div key={task._id} className="stitch-task-row" style={{ opacity: done ? 0.85 : 1, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                      <div className="stitch-task-main" style={{ minWidth: 220, flex: '1 1 280px' }}>
                         <input
                           type="checkbox"
                           className="stitch-task-check"
@@ -470,17 +480,17 @@ export default function TasksTemplates() {
                           onChange={(e) => toggleTask(task, e.target.checked)}
                           aria-label={`Mark “${task.title}” complete`}
                         />
-                        <div className="min-w-0">
-                          <p className={`stitch-task-title${done ? ' done' : ''}`}>{task.title}</p>
-                          <p className="stitch-task-meta">
+                        <div className="min-w-0" style={{ minWidth: 0 }}>
+                          <p className={`stitch-task-title${done ? ' done' : ''}`} style={{ margin: 0, overflowWrap: 'anywhere' }}>{task.title}</p>
+                          <p className="stitch-task-meta" style={{ margin: '4px 0 0', overflowWrap: 'anywhere', lineHeight: 1.45 }}>
                             {task.description || 'No description'}
                             {task.dueDate ? ` · Due ${new Date(task.dueDate).toLocaleString()}` : ' · No due date'}
                           </p>
                         </div>
                       </div>
-                      <div className="stitch-task-side">
+                      <div className="stitch-task-side" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'flex-end' }}>
                         <span className={`stitch-task-badge ${badge.cls}`}>{badge.label}</span>
-                        <div className="stitch-mini-row">
+                        <div className="stitch-mini-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {STATUSES.map((s) => (
                             <button
                               key={s}

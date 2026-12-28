@@ -57,6 +57,43 @@ export async function me(req, res) {
   return ok(res, req.user, 'Current user');
 }
 
+export async function updateMe(req, res) {
+  try {
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) return fail(res, 'User not found', 404);
+
+    const name = req.body?.name;
+    const phone = req.body?.phone;
+    const artistType = req.body?.artistType;
+    const currentPassword = req.body?.currentPassword;
+    const newPassword = req.body?.newPassword;
+
+    if (name !== undefined) {
+      const n = String(name).trim();
+      if (!n) return fail(res, 'Name is required', 400);
+      user.name = n;
+    }
+    if (phone !== undefined) user.phone = String(phone || '').trim();
+    if (user.role === 'artist' && artistType !== undefined) {
+      if (!ARTIST_TYPES.includes(artistType)) return fail(res, 'Invalid artist type', 400);
+      user.artistType = artistType;
+    }
+
+    if (newPassword) {
+      if (String(newPassword).length < 6) return fail(res, 'Password must be at least 6 characters', 400);
+      if (!currentPassword) return fail(res, 'Current password is required to change password', 400);
+      const matched = await user.comparePassword(String(currentPassword));
+      if (!matched) return fail(res, 'Current password is incorrect', 400);
+      user.password = String(newPassword);
+    }
+
+    await user.save();
+    return ok(res, user.toJSON(), 'Profile updated');
+  } catch (err) {
+    return fail(res, err.message, 500);
+  }
+}
+
 export async function forgotPassword(req, res) {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();

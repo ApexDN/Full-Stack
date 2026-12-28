@@ -39,7 +39,7 @@ export default function Login() {
       window.dispatchEvent(new Event('auth-changed'));
       setUser(body.data.user);
       const role = body.data.user.role;
-      navigate(role === 'hotel_admin' ? '/hotel-admin' : role === 'artist' ? '/performers' : '/console');
+      navigate(role === 'hotel_admin' ? '/hotel-admin' : role === 'artist' ? '/artist/requests' : '/');
     } catch (err) {
       setError(err.message);
     } finally {

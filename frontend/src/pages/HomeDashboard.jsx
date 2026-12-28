@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { API_URL, authHeaders, fetchMyEvents, getUser } from '../auth.js';
 
 const money = (n) => `Rs. ${Number(n || 0).toLocaleString()}`;
@@ -58,6 +58,7 @@ async function getJson(path) {
 }
 
 export default function HomeDashboard() {
+  const navigate = useNavigate();
   const user = getUser();
   const [events, setEvents] = useState([]);
   const [hotels, setHotels] = useState([]);
@@ -206,57 +207,8 @@ export default function HomeDashboard() {
   ));
 
   return (
-    <div className="stitch-root">
-      <div className="h-screen flex overflow-hidden bg-[#100d16]/60 ems-shade-bg text-dark-on-surface font-body antialiased">
-        <aside className="w-60 shrink-0 sticky top-0 h-screen overflow-y-auto bg-dark-surface-container-lowest border-r border-dark-outline-variant flex-col justify-between p-4 hidden lg:flex" style={{ display: 'flex' }}>
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between px-2 pt-1">
-              <Link to="/" className="flex items-center gap-2.5 text-dark-on-surface" style={{ textDecoration: 'none' }}>
-                <img src="/stitch/login/logo.png" alt="Marquee Logo" className="w-8 h-8 object-contain" />
-                <span data-design-text-token="headline-md" className="font-headline text-headline-md text-dark-on-surface">Marquee</span>
-              </Link>
-            </div>
-            <nav aria-label="Organizer navigation" className="flex flex-col gap-5">
-              <div className="flex flex-col gap-1">
-                <span data-design-text-token="label-sm" className="px-3 pb-1 font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace</span>
-                <NavItem to="/" icon="dashboard" label="Dashboard" active />
-                <NavItem to="/events/new" icon="add_circle" label="Event Wizard" />
-                <NavItem to="/calendar" icon="calendar_month" label="Calendar" />
-                <NavItem to={floorPlanHref} icon="architecture" label="2D Floor Plan" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span data-design-text-token="label-sm" className="px-3 pb-1 font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Talent &amp; Stage</span>
-                <NavItem to="/performers" icon="artist" label="Performers" />
-                <NavItem to="/performers/suggestions" icon="auto_awesome" label="Smart Suggestions" />
-                <NavItem to="/console" icon="timer" label="Live Stage Console" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span data-design-text-token="label-sm" className="px-3 pb-1 font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Operations</span>
-                <NavItem to="/tasks" icon="checklist" label="Tasks & Templates" />
-                <NavItem to="/finance" icon="receipt_long" label="Expenses & P&L" />
-                <NavItem to="/checkin" icon="qr_code_scanner" label="Gate Check-in" />
-                <Link to="/notifications" className={`${navLink} justify-between`} style={{ textDecoration: 'none' }}>
-                  <span className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[20px]">notifications</span>
-                    <span className="font-body text-body-md">Notifications</span>
-                  </span>
-                  {unread > 0 ? (
-                    <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-dark-secondary text-dark-on-secondary tabular-nums">
-                      <span data-design-text-token="label-sm" className="font-body text-label-sm">{unread}</span>
-                    </span>
-                  ) : null}
-                </Link>
-              </div>
-            </nav>
-          </div>
-          <div className="pt-4 border-t border-dark-outline-variant flex items-center gap-3 px-2">
-            <img src="/stitch/home/avatar.png" alt={user?.name || 'Organizer'} className="w-9 h-9 rounded-full object-cover border border-dark-outline-variant" />
-            <div className="min-w-0">
-              <p data-design-text-token="label-md" className="font-body text-label-md text-dark-on-surface" style={{ margin: 0 }}>{user?.name || 'Guest'}</p>
-              <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-on-surface-variant" style={{ margin: 0 }}>{user ? (user.role === 'member' ? 'Lead Producer' : user.role) : 'Not signed in'}</p>
-            </div>
-          </div>
-        </aside>
+    <div className="stitch-root" style={{ minHeight: '100%' }}>
+      <div className="min-h-screen flex overflow-hidden bg-[#100d16]/60 ems-shade-bg text-dark-on-surface font-body antialiased">
 
         <div className="home-main-scroll flex-1 min-w-0 flex flex-col h-screen overflow-y-auto">
           <header className="sticky top-0 z-20 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-6 h-16 flex items-center justify-between gap-4">
@@ -362,7 +314,7 @@ export default function HomeDashboard() {
                           const s = summaries[e._id] || {};
                           const b = statusBadge(e);
                           return (
-                            <tr key={e._id} className="hover:bg-dark-surface-container-low transition-colors duration-state-change">
+                            <tr key={e._id} className="hover:bg-dark-surface-container-low transition-colors duration-state-change cursor-pointer" onClick={() => navigate(`/tickets/${e._id}`)} title="Open ticket page">
                               <td className="px-5 py-3.5">
                                 <p data-design-text-token="title-md" className="font-body text-title-md text-dark-on-surface" style={{ margin: 0 }}>{e.title}</p>
                                 <p data-design-text-token="body-sm" className="font-body text-body-sm text-dark-on-surface-variant tabular-nums" style={{ margin: 0 }}>{fmtEventDate(e)}</p>

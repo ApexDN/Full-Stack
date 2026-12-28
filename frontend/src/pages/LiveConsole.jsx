@@ -11,7 +11,18 @@ const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function pad(n) { return String(n).padStart(2, '0'); }
-function fmtTime(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtTime(d) {
+  const h = d.getHours();
+  const m = pad(d.getMinutes());
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m} ${ampm}`;
+}
+function fmtHour(h) {
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:00 ${ampm}`;
+}
 function fmtRange(cue) {
   const s = new Date(cue.startTime);
   const e = new Date(s.getTime() + (Number(cue.durationMin) || 10) * 60000);
@@ -72,7 +83,7 @@ export default function LiveConsole() {
   const [showForm, setShowForm] = useState(false);
   const [view, setView] = useState('week');
   const [weekOffset, setWeekOffset] = useState(0);
-  const [form, setForm] = useState({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
+  const [form, setForm] = useState({ title: '', performerName: '', performerEmail: '', cueDate: '', cueTime: '', durationMin: 10, responsible: '' });
   const [performers, setPerformers] = useState([]);
   const [selectedPerformerId, setSelectedPerformerId] = useState('');
 
@@ -92,7 +103,24 @@ export default function LiveConsole() {
       if (!res.ok || body.success === false) {
         throw new Error(body.message || 'Could not load stage cues');
       }
-      setCues(Array.isArray(body.data) ? body.data : []);
+      const list = Array.isArray(body.data) ? body.data : [];
+      setCues(list);
+      if (list.length) {
+        const first = [...list].sort((a,b)=>new Date(a.startTime||0)-new Date(b.startTime||0)).find(c=>c.startTime);
+        if (first) {
+          const d = new Date(first.startTime);
+          const today = new Date(); today.setHours(0,0,0,0);
+          const cueDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          const diffDays = Math.round((cueDay - today) / 86400000);
+          if (Math.abs(diffDays) > 7) {
+            const mondayOffset = (today.getDay() + 6) % 7;
+            const thisMonday = new Date(today); thisMonday.setDate(today.getDate() - mondayOffset);
+            const cueMondayOffset = (cueDay.getDay() + 6) % 7;
+            const cueMonday = new Date(cueDay); cueMonday.setDate(cueDay.getDate() - cueMondayOffset);
+            setWeekOffset(Math.round((cueMonday - thisMonday) / (7 * 86400000)));
+          }
+        }
+      }
     } catch (err) {
       setCues([]);
       setError(err.message);
@@ -178,8 +206,8 @@ export default function LiveConsole() {
       setError('Enter an event ID first.');
       return;
     }
-    if (!form.title.trim() || !form.startTime) {
-      setError('Cue title and start time are required.');
+    if (!form.title.trim() || !form.cueDate || !form.cueTime) {
+      setError('Title, date and start time are required.');
       return;
     }
     setCreating(true);
@@ -192,7 +220,7 @@ export default function LiveConsole() {
           title: form.title.trim(),
           performerName: form.performerName.trim(),
           performerEmail: form.performerEmail.trim().toLowerCase(),
-          startTime: new Date(form.startTime).toISOString(),
+          startTime: new Date(`${form.cueDate}T${form.cueTime}`).toISOString(),
           durationMin: Number(form.durationMin) || 10,
           responsible: form.responsible.trim()
         })
@@ -202,8 +230,23 @@ export default function LiveConsole() {
         throw new Error(body.message || 'Could not add cue');
       }
       setLoadedEventId(id);
-      setCues((prev) => [...prev, body.data].sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0)));
-      setForm({ title: '', performerName: '', performerEmail: '', startTime: '', durationMin: 10, responsible: '' });
+      const created = body.data;
+      setCues((prev) => [...prev, created].sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0)));
+      if (created?.startTime) {
+        const d = new Date(created.startTime);
+        const today = new Date(); today.setHours(0,0,0,0);
+        const cueDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const diffDays = Math.round((cueDay - today) / 86400000);
+        if (view === 'day') setWeekOffset(diffDays);
+        else {
+          const mondayOffset = (today.getDay() + 6) % 7;
+          const thisMonday = new Date(today); thisMonday.setDate(today.getDate() - mondayOffset);
+          const cueMondayOffset = (cueDay.getDay() + 6) % 7;
+          const cueMonday = new Date(cueDay); cueMonday.setDate(cueDay.getDate() - cueMondayOffset);
+          setWeekOffset(Math.round((cueMonday - thisMonday) / (7 * 86400000)));
+        }
+      }
+      setForm({ title: '', performerName: '', performerEmail: '', cueDate: '', cueTime: '', durationMin: 10, responsible: '' });
       setSelectedPerformerId('');
       setShowForm(false);
     } catch (err) {
@@ -336,45 +379,9 @@ export default function LiveConsole() {
   const remainingMs = spotlight && currentCue ? (new Date(currentCue.startTime).getTime() + (Number(currentCue.durationMin) || 10) * 60000) - nowMs : 0;
 
   return (
-    <div className="stitch-root stitch-shell">
-      <aside className="stitch-sidebar">
-        <div>
-          <Link className="stitch-side-brand" to="/">
-            <img src="/stitch/live/image_1.png" alt="Marquee Logo" />
-            <span>Marquee</span>
-          </Link>
-          <nav aria-label="Organizer navigation">
-            {NAV.map(([group, items]) => (
-              <div key={group} className="stitch-nav-group">
-                <span className="stitch-nav-title">{group}</span>
-                {items.map(([label, icon, to]) => {
-                  const active = to === '/console';
-                  const content = (
-                    <>
-                      <span className="material-symbols-outlined">{icon}</span>
-                      <span>{label}</span>
-                    </>
-                  );
-                  return to ? (
-                    <Link key={label} to={to} className={`stitch-nav-item${active ? ' active' : ''}`}>{content}</Link>
-                  ) : (
-                    <span key={label} className="stitch-nav-item" style={{ opacity: 0.6 }}>{content}</span>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
-        </div>
-        <div className="stitch-side-user">
-          <img src="/stitch/live/image_2.png" alt={user?.name || 'Organizer'} />
-          <div className="min-w-0">
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{user?.name || 'Organizer'}</p>
-            <p style={{ margin: 0, fontSize: 12, color: '#ccc3d8' }}>{user?.role === 'member' ? 'Lead Producer' : (user?.role || 'Organizer')}</p>
-          </div>
-        </div>
-      </aside>
-
+    <div className="stitch-root" style={{minHeight:"100%"}}>
       <div className="stitch-main">
+
         <header className="stitch-topbar">
           <div className="stitch-crumb">
             <span>Organizer</span>
@@ -384,7 +391,7 @@ export default function LiveConsole() {
           <div className="stitch-top-actions">
             <div className="stitch-clock-pill">
               <span className="stitch-dot" />
-              <span>{fmtTime(now)}:{pad(now.getSeconds())}</span>
+              <span>{(() => { const h=now.getHours(); const ampm=h>=12?'PM':'AM'; const h12=h%12===0?12:h%12; return `${h12}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ampm}`; })()}</span>
             </div>
             <div className="stitch-armed-pill">
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>mark_email_read</span>
@@ -492,7 +499,7 @@ export default function LiveConsole() {
 
               <div className="stitch-grid" style={{ gridTemplateColumns: `60px repeat(${days.length}, minmax(0,1fr))`, height: `${gridHeight}px` }}>
                 <div className="stitch-hours">
-                  {gridHours.map((h) => <div key={h} className="stitch-hour">{pad(h % 24)}:00</div>)}
+                  {gridHours.map((h) => <div key={h} className="stitch-hour">{fmtHour(h % 24)}</div>)}
                 </div>
                 {days.map((d) => {
                   const dayCues = activeCues.filter((c) => sameDay(new Date(c.startTime), d));
@@ -603,28 +610,77 @@ export default function LiveConsole() {
           </div>
 
           {showForm ? (
-            <form onSubmit={createCue} className="stitch-addform">
-              <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Cue title *" aria-label="Cue title" />
-              <select className="stitch-input no-icon" value={selectedPerformerId} onChange={(e) => pickPerformer(e.target.value)} aria-label="Pick performer">
-                <option value="">Pick performer (auto-fills email)</option>
-                {performers.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.name}{p.contactEmail ? '' : ' (no email)'}
-                  </option>
-                ))}
-              </select>
-              <input className="stitch-input no-icon" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" aria-label="Performer name" />
-              <input className="stitch-input no-icon" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="Performer email (30/10 min reminders)" aria-label="Performer email" />
-              <input className="stitch-input no-icon" type="datetime-local" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} aria-label="Start time" />
-              <input className="stitch-input no-icon" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="Duration (min)" aria-label="Duration in minutes" />
-              <input className="stitch-input no-icon" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Responsible" aria-label="Responsible" />
-              {selectedPerformerId && !form.performerEmail ? (
-                <p style={{ margin: 0, color: '#fbbf24', fontSize: 12, alignSelf: 'center' }}>This performer has no contact email — add one in Performers so auto reminders can send.</p>
-              ) : null}
-              <button className="stitch-btn-primary" style={{ marginTop: 0 }} type="submit" disabled={creating}>
-                {creating ? 'Adding…' : 'Add cue'}
-              </button>
-            </form>
+            <div style={{ position: 'fixed', inset: 0, background: 'rgba(9,7,12,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }} onClick={() => setShowForm(false)}>
+              <form onSubmit={createCue} onClick={(e) => e.stopPropagation()} style={{ width: 'min(760px, 100%)', background: '#1a1621', border: '1px solid #4a4455', borderRadius: 20, padding: 28, display: 'grid', gap: 18, boxShadow: '0 24px 80px rgba(0,0,0,.5)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'start' }}>
+                  <div>
+                    <p style={{ margin: 0, color: '#c5fe32', fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>Stage Cue</p>
+                    <h3 style={{ margin: '6px 0 0', color: '#e8dfee', fontSize: 28, fontFamily: 'Outfit, sans-serif' }}>Add Cue / Performer</h3>
+                    <p style={{ margin: '8px 0 0', color: '#ccc3d8', fontSize: 14, lineHeight: 1.5 }}>Set the cue time and performer email. EventFlow sends automatic reminders 30 min and 10 min before start.</p>
+                  </div>
+                  <button type="button" className="stitch-icon-btn" aria-label="Close" onClick={() => setShowForm(false)}><span className="material-symbols-outlined">close</span></button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 14 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Cue / Performance Title *</span>
+                    <input className="stitch-input no-icon" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Singer performance" required />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Responsible Person</span>
+                    <input className="stitch-input no-icon" value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Stage manager" />
+                  </label>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Date *</span>
+                    <input className="stitch-input no-icon" type="date" value={form.cueDate} onChange={(e) => setForm({ ...form, cueDate: e.target.value })} required />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Start Time *</span>
+                    <input className="stitch-input no-icon" type="time" value={form.cueTime} onChange={(e) => setForm({ ...form, cueTime: e.target.value })} required />
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Duration (minutes)</span>
+                    <input className="stitch-input no-icon" type="number" min="1" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} placeholder="30" />
+                  </label>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Select Performer</span>
+                    <select className="stitch-input no-icon" value={selectedPerformerId} onChange={(e) => pickPerformer(e.target.value)}>
+                      <option value="">Pick performer (auto-fills email)</option>
+                      {performers.map((p) => (
+                        <option key={p._id} value={p._id}>{p.name}{p.contactEmail ? '' : ' (no email)'}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 6 }}>
+                    <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Performer Name</span>
+                    <input className="stitch-input no-icon" value={form.performerName} onChange={(e) => setForm({ ...form, performerName: e.target.value })} placeholder="Performer name" />
+                  </label>
+                </div>
+
+                <label style={{ display: 'grid', gap: 6 }}>
+                  <span style={{ color: '#e8dfee', fontSize: 13, fontWeight: 600 }}>Performer Email (for auto reminders)</span>
+                  <input className="stitch-input no-icon" type="email" value={form.performerEmail} onChange={(e) => setForm({ ...form, performerEmail: e.target.value })} placeholder="name@example.com" />
+                  <span style={{ color: '#9a93a8', fontSize: 12 }}>Example: singer comes at 8:30 PM → add date + 20:30 time + email. Reminders send at 8:00 PM and 8:20 PM automatically.</span>
+                </label>
+
+                {selectedPerformerId && !form.performerEmail ? (
+                  <p style={{ margin: 0, color: '#fbbf24', fontSize: 12 }}>This performer has no contact email — add one in Performers so reminders can send.</p>
+                ) : null}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4, borderTop: '1px solid #37333d', paddingTop: 18 }}>
+                  <button type="button" className="stitch-btn-secondary" style={{ marginTop: 0 }} onClick={() => setShowForm(false)}>Cancel</button>
+                  <button className="stitch-btn-primary" style={{ marginTop: 0, minWidth: 160 }} type="submit" disabled={creating}>
+                    {creating ? 'Adding Cue…' : 'Add Cue'}
+                  </button>
+                </div>
+              </form>
+            </div>
           ) : null}
 
           {!loading && cues.length === 0 ? (
