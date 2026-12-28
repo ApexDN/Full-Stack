@@ -15,6 +15,7 @@ const editableFields = [
   'startTime',
   'endTime',
   'venueId',
+  'venueType',
   'hallId',
   'menuId',
   'guestCount'
@@ -75,6 +76,14 @@ function eventChanges(body = {}) {
         ? null
         : new Date(value + 'T00:00:00.000Z');
 
+    } else if (key === 'venueType') {
+
+      if (value !== null && !['hotel', 'own'].includes(value)) {
+        bad('venueType must be hotel or own');
+      }
+
+      changes[key] = value;
+
     } else if (key.endsWith('Id')) {
 
       if (value !== null && !isValidId(value)) {
@@ -107,7 +116,15 @@ async function validateVenue(event) {
       bad('Select a venue before selecting a hall or menu');
     }
 
+    if (event.venueType === 'hotel') {
+      bad('Select a hotel venue');
+    }
+
     return;
+  }
+
+  if (event.venueType === 'own') {
+    bad('Own-place events cannot be linked to a hotel');
   }
 
   const hotel = await Hotel.findById(event.venueId);
@@ -239,6 +256,10 @@ export const createEvent = handle(async (req, res) => {
     organizerId: req.user._id
   });
 
+  if (!event.venueType && event.venueId) {
+    event.venueType = 'hotel';
+  }
+
   await validateVenue(event);
   await event.save();
 
@@ -282,7 +303,26 @@ export const updateEvent = handle(async (req, res) => {
     bad('This event is closed', 409);
   }
 
-  event.set(eventChanges(req.body));
+  const changes = eventChanges(req.body);
+
+  // The venue chosen at creation stays fixed for the event's entire lifetime
+  if (event.venueId || event.venueType) {
+    const venueChanged =
+      ('venueId' in changes &&
+        String(changes.venueId || null) !== String(event.venueId || null)) ||
+      ('venueType' in changes &&
+        changes.venueType !== (event.venueType || 'hotel'));
+
+    if (venueChanged) {
+      bad('Venue cannot be changed after the event is created', 409);
+    }
+  }
+
+  event.set(changes);
+
+  if (!event.venueType && event.venueId) {
+    event.venueType = 'hotel';
+  }
 
   await validateVenue(event);
   await event.save();
@@ -471,7 +511,7 @@ const publicFilter = {
 
 // Fields that are safe to display publicly
 const publicFields =
-  'title description category date startTime endTime venueId hallId guestCount status';
+  'title description category date startTime endTime venueId venueType hallId guestCount status';
 
 // PUBLIC — Retrieve all published events
 export const listPublicEvents = handle(async (req, res) => {
