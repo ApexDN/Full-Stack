@@ -14,6 +14,8 @@ import PerformerBookings from './pages/performers/PerformerBookings.jsx';
 import Finance from './pages/Finance.jsx';
 import Notifications from './pages/Notifications.jsx';
 import FloorPlanner from './pages/FloorPlanner.jsx';
+import EventWizard from './pages/events/EventWizard.jsx';
+import EventCalendar from './pages/events/EventCalendar.jsx';
 import MyTickets from './pages/MyTickets.jsx';
 import BuyTickets from './pages/BuyTickets.jsx';
 import GateCheckin from './pages/GateCheckin.jsx';
@@ -233,6 +235,9 @@ export default function App() {
         <Route path="/events/:eventId/bookings" element={<PerformerBookings />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/events/new" element={<EventWizard />} />
+        <Route path="/events/:eventId/edit" element={<EventWizard />} />
+        <Route path="/calendar" element={<EventCalendar />} />
         <Route path="/my-tickets" element={<MyTickets />} />
         <Route path="/tickets" element={<BuyTickets />} />
         <Route path="/tickets/:eventId" element={<BuyTickets />} />
@@ -250,6 +255,7 @@ export default function App() {
         <Route path="/hotel-admin/hotel" element={hotelUi(<HotelManagement />)} />
         <Route path="/hotel-admin/menus" element={hotelUi(<MenuManagement />)} />
       </Routes>
+
     </BrowserRouter>
   );
 }

@@ -1,0 +1,289 @@
+.calendar-workspace {
+  max-width: 1440px;
+  margin: 24px auto;
+  padding: 24px;
+  border-radius: 16px;
+  background: #15121b;
+  color: #e8dfee;
+  font-family: 'Hanken Grotesk', sans-serif;
+}
+
+.ec-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.ec-header h1 {
+  font-size: 28px;
+  margin: 4px 0;
+}
+
+.ec-breadcrumb {
+  color: #ccc3d8;
+  font-size: 13px;
+  margin: 0;
+}
+
+.ec-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ec-header-actions input {
+  padding: 12px 14px;
+  background: #100d16;
+  border: 1px solid #4a4455;
+  border-radius: 8px;
+  color: #e8dfee;
+  font: inherit;
+}
+
+.ec-button {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ec-button.primary {
+  background: #c5fe32;
+  color: #263500;
+}
+
+.ec-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 20px;
+}
+
+.ec-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #4a4455;
+  border-radius: 12px;
+  background: #100d16;
+}
+
+.ec-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ec-toolbar h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ec-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ec-controls button {
+  padding: 8px 12px;
+  background: #1e1a24;
+  border: 1px solid #4a4455;
+  border-radius: 6px;
+  color: #e8dfee;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ec-controls button.active {
+  background: #d3bbff;
+  color: #40008d;
+}
+
+.ec-scroll {
+  overflow-x: auto;
+}
+
+.ec-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(85px, 1fr));
+  gap: 4px;
+}
+
+.ec-weekday {
+  padding: 10px;
+  color: #ccc3d8;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ec-day {
+  min-height: 104px;
+  padding: 7px;
+  border: 1px solid #302b39;
+  border-radius: 6px;
+  background: #1e1a24;
+}
+
+.ec-day.selected {
+  border-color: #d3bbff;
+}
+
+.ec-day.outside {
+  background: #15121b;
+  color: #817888;
+}
+
+.ec-day-number {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ec-day-number.today {
+  background: #c5fe32;
+  color: #263500;
+  font-weight: 700;
+}
+
+.ec-event {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+  padding: 6px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ec-event small {
+  font-size: 10px;
+}
+
+.ec-event.draft,
+.ec-legend .draft {
+  background: #6546a3;
+}
+
+.ec-event.published,
+.ec-legend .published {
+  background: #15803d;
+}
+
+.ec-event.completed,
+.ec-legend .completed {
+  background: #1d4ed8;
+}
+
+.ec-event.cancelled,
+.ec-legend .cancelled {
+  background: #52525b;
+}
+
+.ec-event.conflict,
+.ec-legend .conflict {
+  background: #b45309;
+}
+
+.ec-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: #ccc3d8;
+}
+
+.ec-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ec-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.ec-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ec-details h2 {
+  font-size: 20px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ec-status {
+  align-self: flex-start;
+  background: #30283e;
+  color: #d3bbff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.ec-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #4a4455;
+}
+
+.ec-detail-row small {
+  color: #ccc3d8;
+}
+
+.ec-error {
+  padding: 12px;
+  background: #440d17;
+  color: #ffb4ab;
+  border-radius: 6px;
+}
+
+.ec-message {
+  color: #ccc3d8;
+}
+
+@media (max-width: 1050px) {
+  .ec-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .calendar-workspace {
+    margin: 12px;
+    padding: 12px;
+  }
+
+  .ec-panel {
+    padding: 12px;
+  }
+}
