@@ -9,22 +9,28 @@ import {
   Text,
   Transformer,
 } from "react-konva";
+import { PIXELS_PER_METER } from "../lib/floorPlan.js";
 
-const BASE_WIDTH = 1200;
-const BASE_HEIGHT = 800;
-const GRID_SIZE = 40;
+const GRID_SIZE = PIXELS_PER_METER;
 
 function FloorPlanCanvas({
   objects,
-  baseObjects = [],
+  walls = [],
+  wallsEditable = false,
+  objectsEditable = true,
+  wallMode = false,
+  selectedWallId = null,
+  onWallSelect,
+  onWallCreate,
+  onWallUpdate,
   selectedObjectId,
   placementItem,
   onObjectSelect,
   onCanvasPlace,
   onCanvasDeselect,
   onObjectUpdate,
-  canvasWidth = BASE_WIDTH,
-  canvasHeight = BASE_HEIGHT,
+  canvasWidth,
+  canvasHeight,
   zoom = 1,
   showGrid = true,
   panMode = false,
@@ -33,7 +39,9 @@ function FloorPlanCanvas({
   const selectedGroupRef = useRef(null);
   const transformerRef = useRef(null);
   const panDragRef = useRef(null);
+  const wallStartRef = useRef(null);
   const [panning, setPanning] = useState(false);
+  const [draftWall, setDraftWall] = useState(null);
 
   const [containerSize, setContainerSize] = useState({
     width: 800,
@@ -55,8 +63,8 @@ function FloorPlanCanvas({
     return () => observer.disconnect();
   }, []);
 
-  const width = canvasWidth || BASE_WIDTH;
-  const height = canvasHeight || BASE_HEIGHT;
+  const width = canvasWidth;
+  const height = canvasHeight;
   const scale =
     Math.min(containerSize.width / width, containerSize.height / height) * zoom;
 
@@ -99,7 +107,7 @@ function FloorPlanCanvas({
   };
 
   const handleStageClick = (event) => {
-    if (panMode || event.target !== event.target.getStage()) return;
+    if (panMode || wallMode || event.target !== event.target.getStage()) return;
 
     if (placementItem) {
       const pointer = event.target.getStage().getPointerPosition();
@@ -113,6 +121,39 @@ function FloorPlanCanvas({
     }
 
     onCanvasDeselect();
+  };
+
+  const toWorldPoint = (stage) => {
+    const pointer = stage?.getPointerPosition();
+    return pointer ? { x: pointer.x / scale, y: pointer.y / scale } : null;
+  };
+
+  const handleWallStart = (event) => {
+    const stage = event.target.getStage();
+    if (!wallMode || panMode || event.target !== stage) return;
+    if (event.evt.button !== undefined && event.evt.button !== 0) return;
+    const point = toWorldPoint(stage);
+    if (!point) return;
+    wallStartRef.current = point;
+    setDraftWall({ ...point, x2: point.x, y2: point.y });
+  };
+
+  const handleWallMove = (event) => {
+    const start = wallStartRef.current;
+    if (!start) return;
+    const point = toWorldPoint(event.target.getStage());
+    if (point) setDraftWall({ ...start, x2: point.x, y2: point.y });
+  };
+
+  const handleWallEnd = () => {
+    const start = wallStartRef.current;
+    if (!start) return;
+    const end = draftWall && { x: draftWall.x2, y: draftWall.y2 };
+    wallStartRef.current = null;
+    setDraftWall(null);
+    if (end && Math.hypot(end.x - start.x, end.y - start.y) >= 10) {
+      onWallCreate?.({ ...start, x2: end.x, y2: end.y });
+    }
   };
 
   const handleDragEnd = (event, object) => {
@@ -138,6 +179,55 @@ function FloorPlanCanvas({
     node.position({ x, y });
 
     onObjectUpdate(object.id, { x, y, width: nextWidth, height: nextHeight, rotation });
+  };
+
+  const renderWall = (wall) => {
+    const selected = wall.id === selectedWallId;
+    return (
+      <React.Fragment key={`wall-${wall.id}`}>
+        <Line
+          points={[wall.x1, wall.y1, wall.x2, wall.y2]}
+          stroke={selected ? '#c5fe32' : '#e8dfee'}
+          strokeWidth={selected ? 12 : 9}
+          lineCap="square"
+          hitStrokeWidth={24}
+          opacity={wallsEditable ? 1 : 0.9}
+          draggable={wallsEditable && !wallMode && !panMode}
+          onClick={(event) => {
+            event.cancelBubble = true;
+            onWallSelect?.(wall.id);
+          }}
+          onTap={(event) => {
+            event.cancelBubble = true;
+            onWallSelect?.(wall.id);
+          }}
+          onDragEnd={(event) => {
+            const dx = event.target.x();
+            const dy = event.target.y();
+            event.target.position({ x: 0, y: 0 });
+            onWallUpdate?.(wall.id, {
+              x1: wall.x1 + dx,
+              y1: wall.y1 + dy,
+              x2: wall.x2 + dx,
+              y2: wall.y2 + dy,
+            });
+          }}
+          listening={wallsEditable}
+        />
+        <Text
+          x={(wall.x1 + wall.x2) / 2 - 30}
+          y={(wall.y1 + wall.y2) / 2 - 23}
+          width={60}
+          height={18}
+          text={`${Number(wall.lengthMeters || Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / PIXELS_PER_METER).toFixed(2)} m`}
+          align="center"
+          verticalAlign="middle"
+          fontSize={14}
+          fill="#e8dfee"
+          listening={false}
+        />
+      </React.Fragment>
+    );
   };
 
   const renderObject = (object, options = {}) => {
@@ -173,20 +263,20 @@ function FloorPlanCanvas({
         width={object.width}
         height={object.height}
         rotation={object.rotation || 0}
-        draggable={!locked && !placementItem && !panMode}
+        draggable={objectsEditable && !locked && !placementItem && !panMode && !wallMode}
         onClick={(event) => {
-          if (locked) return;
+          if (locked || !objectsEditable) return;
           event.cancelBubble = true;
           onObjectSelect(object.id);
         }}
         onTap={(event) => {
-          if (locked) return;
+          if (locked || !objectsEditable) return;
           event.cancelBubble = true;
           onObjectSelect(object.id);
         }}
         onDragEnd={locked ? undefined : (event) => handleDragEnd(event, object)}
         onTransformEnd={locked ? undefined : () => handleTransformEnd(object)}
-        listening={!locked}
+        listening={!locked && objectsEditable}
       >
         {object.type === "round-table" && (
           <>
@@ -293,6 +383,12 @@ function FloorPlanCanvas({
           scaleY={scale}
           onClick={handleStageClick}
           onTap={handleStageClick}
+          onMouseDown={handleWallStart}
+          onMouseMove={handleWallMove}
+          onMouseUp={handleWallEnd}
+          onTouchStart={handleWallStart}
+          onTouchMove={handleWallMove}
+          onTouchEnd={handleWallEnd}
         >
           <Layer listening={false}>
             <Rect width={width} height={height} fill="#100d16" />
@@ -319,7 +415,16 @@ function FloorPlanCanvas({
           </Layer>
 
           <Layer>
-            {baseObjects.map((object) => renderObject(object, { locked: true }))}
+            {walls.map((wall) => renderWall(wall))}
+            {draftWall && (
+              <Line
+                points={[draftWall.x, draftWall.y, draftWall.x2, draftWall.y2]}
+                stroke="#c5fe32"
+                strokeWidth={5}
+                dash={[10, 7]}
+                listening={false}
+              />
+            )}
             {objects.map((object) => renderObject(object))}
 
             <Transformer

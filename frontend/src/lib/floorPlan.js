@@ -1,14 +1,13 @@
-﻿export const CANVAS_WIDTH = 1200;
-export const CANVAS_HEIGHT = 800;
+﻿export const PIXELS_PER_METER = 50;
 
 export const PALETTE_ITEMS = [
-  { icon: '◉', name: 'Round Table', type: 'round-table', category: 'table', width: 100, height: 100, color: '#7d39eb' },
-  { icon: '▭', name: 'Rectangular Table', type: 'rectangular-table', category: 'table', width: 140, height: 90, color: '#7d39eb' },
-  { icon: '♙', name: 'Banquet Chair', type: 'banquet-chair', category: 'seating', width: 40, height: 40, color: '#6540a5' },
-  { icon: '▰', name: 'Main Stage', type: 'main-stage', category: 'venue', width: 220, height: 90, color: '#5933a1' },
-  { icon: '▦', name: 'Sound Booth', type: 'sound-booth', category: 'venue', width: 110, height: 75, color: '#6540a5' },
-  { icon: '▤', name: 'Buffet Station', type: 'buffet-station', category: 'venue', width: 150, height: 65, color: '#6540a5' },
-  { icon: '⇥', name: 'Entry Gate', type: 'entry-gate', category: 'venue', width: 100, height: 55, color: '#6540a5' },
+  { icon: '◉', name: 'Round Table', type: 'round-table', category: 'table', width: 1.8 * PIXELS_PER_METER, height: 1.8 * PIXELS_PER_METER, color: '#7d39eb' },
+  { icon: '▭', name: 'Rectangular Table', type: 'rectangular-table', category: 'table', width: 2.4 * PIXELS_PER_METER, height: 1.5 * PIXELS_PER_METER, color: '#7d39eb' },
+  { icon: '♙', name: 'Banquet Chair', type: 'banquet-chair', category: 'seating', width: 0.6 * PIXELS_PER_METER, height: 0.6 * PIXELS_PER_METER, color: '#6540a5' },
+  { icon: '▰', name: 'Main Stage', type: 'main-stage', category: 'venue', width: 5 * PIXELS_PER_METER, height: 2 * PIXELS_PER_METER, color: '#5933a1' },
+  { icon: '▦', name: 'Sound Booth', type: 'sound-booth', category: 'venue', width: 2.5 * PIXELS_PER_METER, height: 1.5 * PIXELS_PER_METER, color: '#6540a5' },
+  { icon: '▤', name: 'Buffet Station', type: 'buffet-station', category: 'venue', width: 3 * PIXELS_PER_METER, height: 1.3 * PIXELS_PER_METER, color: '#6540a5' },
+  { icon: '⇥', name: 'Entry Gate', type: 'entry-gate', category: 'venue', width: 2 * PIXELS_PER_METER, height: 1.1 * PIXELS_PER_METER, color: '#6540a5' },
 ];
 
 const BY_TYPE = new Map(PALETTE_ITEMS.map((item) => [item.type, item]));
@@ -52,7 +51,36 @@ export function toLayoutItem(object) {
   };
 }
 
-export function clampToCanvas(object, canvasWidth = CANVAS_WIDTH, canvasHeight = CANVAS_HEIGHT) {
+export function toCanvasWall(wall) {
+  return {
+    ...wall,
+    x1: Number(wall.x1) * PIXELS_PER_METER,
+    y1: Number(wall.y1) * PIXELS_PER_METER,
+    x2: Number(wall.x2) * PIXELS_PER_METER,
+    y2: Number(wall.y2) * PIXELS_PER_METER,
+  };
+}
+
+export function toLayoutWall(wall) {
+  const x1 = Number(wall.x1) / PIXELS_PER_METER;
+  const y1 = Number(wall.y1) / PIXELS_PER_METER;
+  const x2 = Number(wall.x2) / PIXELS_PER_METER;
+  const y2 = Number(wall.y2) / PIXELS_PER_METER;
+  return {
+    id: wall.id,
+    x1: Number(x1.toFixed(4)),
+    y1: Number(y1.toFixed(4)),
+    x2: Number(x2.toFixed(4)),
+    y2: Number(y2.toFixed(4)),
+    lengthMeters: Number(Math.hypot(x2 - x1, y2 - y1).toFixed(2)),
+  };
+}
+
+export function wallLengthMeters(wall) {
+  return Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / PIXELS_PER_METER;
+}
+
+export function clampToCanvas(object, canvasWidth, canvasHeight) {
   const width = Math.max(20, Math.min(Number(object.width) || 20, canvasWidth));
   const height = Math.max(20, Math.min(Number(object.height) || 20, canvasHeight));
   return {

@@ -3,10 +3,10 @@ import { Hotel } from '../models/Hotel.js';
 import { HallLayout } from '../models/HallLayout.js';
 import { Event } from '../models/Event.js';
 import { isValidEventId } from '../services/eventAccess.js';
-import { validateCanvasDimension, validateLayoutItems } from '../services/layoutValidation.js';
+import { validateWallSegments } from '../services/wallLayoutValidation.js';
 import { ok, fail } from '../utils/response.js';
 
-const EDITABLE_FIELDS = ['canvasWidth', 'canvasHeight', 'items'];
+const EDITABLE_FIELDS = ['widthMeters', 'heightMeters', 'walls'];
 
 function bad(message, status = 400) {
   const error = new Error(message);
@@ -57,12 +57,16 @@ async function resolveHotelHall(req, action = 'read') {
   if (!hall) bad('Hall not found', 404);
 
   if (action === 'read' && role === 'member') {
-    // Members may only read the base map for a hall used by one of their events.
-    const hasEvent = await Event.exists({
-      organizerId: req.user._id,
-      venueId: hotel._id,
-      $or: [{ hallId: hall._id }, { hallId: null }, { hallId: { $exists: false } }],
-    });
+    const eventId = req.query.eventId;
+    const eventQuery = eventId
+      ? { _id: eventId, organizerId: req.user._id, venueId: hotel._id }
+      : {
+        organizerId: req.user._id,
+        venueId: hotel._id,
+        $or: [{ hallId: hall._id }, { hallId: null }, { hallId: { $exists: false } }],
+      };
+    if (eventId && !isValidEventId(eventId)) bad('Invalid event ID', 400);
+    const hasEvent = await Event.exists(eventQuery);
     if (!hasEvent) bad('You do not have access to this hotel hall layout', 403);
   }
 
@@ -77,20 +81,18 @@ function parseChanges(body) {
     if (!EDITABLE_FIELDS.includes(key)) bad('Field is not editable: ' + key);
   }
 
-  const changes = {};
-  if (body.canvasWidth !== undefined) {
-    changes.canvasWidth = validateCanvasDimension(body.canvasWidth, 'canvasWidth');
+  const widthMeters = positiveDimension(body.widthMeters, 'widthMeters');
+  const heightMeters = positiveDimension(body.heightMeters, 'heightMeters');
+  const walls = validateWallSegments(body.walls, widthMeters, heightMeters);
+  if (walls.length < 3) bad('A hall outline must contain at least three wall segments');
+  return { widthMeters, heightMeters, walls };
+}
+
+function positiveDimension(value, field) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 1 || value > 500) {
+    bad(`${field} must be between 1 and 500 metres`);
   }
-  if (body.canvasHeight !== undefined) {
-    changes.canvasHeight = validateCanvasDimension(body.canvasHeight, 'canvasHeight');
-  }
-  if (body.items !== undefined) {
-    changes.items = validateLayoutItems(body.items);
-  }
-  if (Object.keys(changes).length === 0) {
-    bad('Provide at least one of: canvasWidth, canvasHeight, items');
-  }
-  return changes;
+  return value;
 }
 
 function toResponse(hotel, hall, layout) {
@@ -105,9 +107,9 @@ function toResponse(hotel, hall, layout) {
       height: hall.height ?? null,
       capacity: hall.capacity ?? null,
     },
-    canvasWidth: layout?.canvasWidth ?? 1200,
-    canvasHeight: layout?.canvasHeight ?? 800,
-    items: layout?.items ?? [],
+    widthMeters: layout?.widthMeters ?? (hall.width > 0 ? hall.width : null),
+    heightMeters: layout?.heightMeters ?? (hall.height > 0 ? hall.height : null),
+    walls: layout?.walls ?? [],
     updatedBy: layout?.updatedBy ? String(layout.updatedBy) : null,
     createdAt: layout?.createdAt || null,
     updatedAt: layout?.updatedAt || null,
@@ -132,9 +134,6 @@ const upsertHallLayout = handle(async (req, res) => {
       $setOnInsert: {
         hotelId: hotel._id,
         hallId: hall._id,
-        canvasWidth: changes.canvasWidth ?? 1200,
-        canvasHeight: changes.canvasHeight ?? 800,
-        items: changes.items ?? [],
       },
     },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },

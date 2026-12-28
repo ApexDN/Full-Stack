@@ -15,6 +15,7 @@ router.get('/current', read, layoutController.getCurrent);
 router.get('/:id', read, layoutController.getOne);
 router.post('/', write, layoutController.create);
 router.post('/send', write, layoutController.send);
+router.post('/email', write, layoutController.email);
 router.put('/:id', write, layoutController.update);
 router.delete('/:id', write, layoutController.remove);
 

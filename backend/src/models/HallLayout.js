@@ -1,16 +1,13 @@
 ﻿import mongoose from 'mongoose';
 
-const hallLayoutItemSchema = new mongoose.Schema(
+const hallWallSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, trim: true },
-    type: { type: String, required: true, trim: true },
-    x: { type: Number, required: true },
-    y: { type: Number, required: true },
-    w: { type: Number, required: true, min: 0 },
-    h: { type: Number, required: true, min: 0 },
-    rotation: { type: Number, default: 0 },
-    label: { type: String, default: '', trim: true },
-    color: { type: String, default: '', trim: true },
+    x1: { type: Number, required: true, min: 0 },
+    y1: { type: Number, required: true, min: 0 },
+    x2: { type: Number, required: true, min: 0 },
+    y2: { type: Number, required: true, min: 0 },
+    lengthMeters: { type: Number, required: true, min: 0 },
   },
   { _id: false, id: false },
 );
@@ -28,20 +25,18 @@ const hallLayoutSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       required: true,
     },
-    canvasWidth: {
+    widthMeters: {
       type: Number,
       required: true,
       min: 1,
-      default: 1200,
     },
-    canvasHeight: {
+    heightMeters: {
       type: Number,
       required: true,
       min: 1,
-      default: 800,
     },
-    items: {
-      type: [hallLayoutItemSchema],
+    walls: {
+      type: [hallWallSchema],
       default: [],
     },
     updatedBy: {

@@ -74,6 +74,83 @@ export const getHotelById = async (req, res, next) => {
   }
 };
 
+export const getHallAvailability = async (req, res, next) => {
+  try {
+    const { id: hotelId } = req.params;
+    const { eventId } = req.query;
+    if (!isValidId(hotelId) || !isValidId(eventId)) {
+      return fail(res, 'A valid hotel ID and eventId are required', 400);
+    }
+
+    const hotel = await Hotel.findById(hotelId);
+    if (!hotel) return fail(res, 'Hotel not found', 404);
+    if (!isOwnerOrAdmin(req, hotel)) {
+      return fail(res, 'You do not have access to this hotel', 403);
+    }
+
+    const event = await Event.findById(eventId);
+    if (!event || (req.user.role === 'member' && String(event.organizerId) !== String(req.user._id))) {
+      return fail(res, 'Event not found or inaccessible', 404);
+    }
+    if (String(event.venueId) !== String(hotel._id)) {
+      return fail(res, 'Event does not use this hotel', 400);
+    }
+    if (!event.date) return fail(res, 'Set the event date before selecting a hall', 400);
+
+    const hallIds = hotel.halls.map((hall) => hall._id);
+    const eventDate = event.date.toISOString().slice(0, 10);
+    const [bookings, events] = await Promise.all([
+      HallBooking.find({
+        hotelId: hotel._id,
+        date: eventDate,
+        status: { $ne: 'Cancelled' },
+      }).select('hallId').lean(),
+      Event.find({
+        venueId: hotel._id,
+        date: event.date,
+        hallId: { $in: hallIds },
+        status: 'published',
+        _id: { $ne: event._id },
+      }).select('hallId').lean(),
+    ]);
+
+    const bookedHallIds = new Set([
+      ...bookings.map((booking) => String(booking.hallId)),
+      ...events.map((bookedEvent) => String(bookedEvent.hallId)),
+    ]);
+    const guestCount = Number(event.guestCount) || 0;
+    const availability = hotel.halls.map((hall) => {
+      const reason = hall.status !== 'Available'
+        ? hall.status
+        : hall.capacity && guestCount > hall.capacity
+          ? 'Capacity too small'
+          : bookedHallIds.has(String(hall._id))
+            ? 'Already booked for this date'
+            : null;
+      return {
+        _id: String(hall._id),
+        name: hall.name || '',
+        width: hall.width ?? null,
+        height: hall.height ?? null,
+        capacity: hall.capacity ?? null,
+        status: hall.status || 'Available',
+        available: !reason,
+        reason,
+      };
+    });
+
+    return ok(res, {
+      hotelId: String(hotel._id),
+      eventId: String(event._id),
+      date: eventDate,
+      guestCount,
+      halls: availability,
+    }, 'Hall availability retrieved');
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Update Hotel
 export const updateHotel = async (req, res, next) => {
   try {

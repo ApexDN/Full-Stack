@@ -188,32 +188,38 @@ All layout routes are scoped under `/api/events/:eventId/layout` and verify the 
 | `PUT`  | `/api/events/:eventId/layout/:id`   | `organizer`, `platform_admin`                     | Update a draft layout (sent layouts: `409`). |
 | `DELETE` | `/api/events/:eventId/layout/:id` | `organizer`, `platform_admin`                     | Delete a draft layout (sent layouts: `409`). |
 | `POST` | `/api/events/:eventId/layout/send`  | `organizer`, `platform_admin`                     | Mark the layout sent and emit `layout.sent`. |
+| `POST` | `/api/events/:eventId/layout/email` | `organizer`, `platform_admin`                     | Email an own-place floor plan as JSON.        |
 
-- Layout body accepts only `venueId`, `hallId`, `name`, `canvasWidth`, `canvasHeight`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
+- Layout body accepts `venueId`, `hallId`, `name`, `canvasWidth`, `canvasHeight`, `widthMeters`, `heightMeters`, `walls`, and `items`; `eventId`, `status`, `sentAt`, and `sentBy` are server-controlled.
 - `venueId` must match the event's venue (or reference an existing hotel when the event has no venue). Home/outdoor events store `venueId: null` and `hallId: null`.
-- `hallId` must be a hall of the event's hotel and match `event.hallId` when set; event layouts are stored independently of the hotel-owned base map.
+- `hallId` must be a hall of the event's hotel and match `event.hallId` when set; organizers select and save the hall before saving the event layout.
 - `canvasWidth` / `canvasHeight` default to `1200` / `800` and must be positive numbers.
 - Each item is `{ id, type, x, y, w, h, rotation, label, color }` with numeric geometry and a maximum of 500 items.
-- Sending requires a venue on the event and a non-empty layout; after sending, create a new layout revision instead of editing the sent one.
+- Own-place event layouts store editable wall segments `{ id, x1, y1, x2, y2, lengthMeters }`; wall coordinates and hall dimensions are metres, and wall plans are limited to 300 segments.
+- Hotel event walls are owned by the hotel and are not writable through the event layout API.
+- Sending to a hotel requires an assigned hall with a saved hotel wall plan and at least one event item; after sending, create a new layout revision instead of editing the sent one.
+- Emailing an own-place layout requires a valid recipient email and at least three saved wall segments. The saved plan is attached as JSON.
 
 ### Hotel Hall Base Layout (hotel-owned)
 
-One base map per `(hotelId, hallId)`, stored in the `HallLayout` collection. Reading it returns the saved map or an empty default (`canvasWidth: 1200`, `canvasHeight: 800`, `items: []`, `exists: false`).
+One wall plan per `(hotelId, hallId)`, stored in the `HallLayout` collection. A hotel wall plan contains only measured wall segments, not event furniture.
 
 | Method | Path                                                        | Roles                                      | Description                                   |
 | ------ | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
 | `GET`  | `/api/hotels/:hotelId/halls/:hallId/layout`                 | assigned `hotel_admin`, `platform_admin`, `organizer`* | Retrieve the hall's saved base layout. |
 | `PUT`  | `/api/hotels/:hotelId/halls/:hallId/layout`                 | assigned `hotel_admin` only                 | Create or update the hall's base layout.      |
+| `GET`  | `/api/hotels/:hotelId/hall-availability?eventId=:eventId`   | event `organizer`, `platform_admin`          | Return safe hall availability for the event date and guest count. |
 
-- `*` Organizers may only read the base layout of a hotel/hall used by one of their own events.
-- Body accepts only `canvasWidth`, `canvasHeight`, and `items` (same item shape as event layouts). `updatedBy` is server-controlled.
+- `*` Organizers may only read the base layout for a hall used by one of their own events. Hotel-layout GET also accepts an `eventId` query parameter so the event organizer can read any hall belonging to the event's hotel.
+- The availability response returns hall identity, capacity, dimensions, status, and an `available` boolean/reason. It does not expose booking contact details.
+- Body accepts only `widthMeters`, `heightMeters`, and `walls`. Each wall is `{ id, x1, y1, x2, y2, lengthMeters }`; coordinates/lengths are in metres and the saved outline must contain at least three segments. `updatedBy` is server-controlled.
 - Only the `hotel_admin` assigned to `hotelId` can create or modify this base map; `organizer`, `attendee`, `platform_admin`, and other hotel admins get `403`.
 
 ## Data shape notes
 - `eventId` on every event-scoped record.
 - Stage cue: `{ eventId, title, performerName, performerEmail, startTime, durationMin, responsible, status, reminder30SentAt, reminder10SentAt }`
-- Hall base layout JSON: `{ hotelId, hallId, canvasWidth, canvasHeight, items:[{id,type,x,y,w,h,rotation,label,color}], updatedBy }`
-- Event layout JSON: `{ eventId, venueId, hallId, name, canvasWidth, canvasHeight, items:[{id,type,x,y,w,h,rotation,label,color}] }`
+- Hall base layout JSON: `{ hotelId, hallId, widthMeters, heightMeters, walls:[{id,x1,y1,x2,y2,lengthMeters}], updatedBy }`
+- Event layout JSON: `{ eventId, venueId, hallId, name, widthMeters, heightMeters, walls:[{id,x1,y1,x2,y2,lengthMeters}], canvasWidth, canvasHeight, items:[{id,type,x,y,w,h,rotation,label,color}] }`
 - Booking (Chamika): `{ eventId, performerId, performerName, performerEmail, date, startTime: "HH:mm", durationMin, fee, notes, status: Pending|Confirmed|Cancelled, cueId, confirmedAt, cancelledAt, cancelReason }`
   - Confirm → performer's day set to `booked`, a stage cue is created (`cueId` links it) and `cue.updated` + `booking.updated` are emitted.
   - Cancel (from Confirmed) → performer's day freed, linked cue set to `Cancelled`.

@@ -38,8 +38,9 @@ export async function updateEventLayout(eventId, layoutId, data) {
   });
 }
 
-export async function getHallLayout(hotelId, hallId) {
-  return request(`/hotels/${hotelId}/halls/${hallId}/layout`);
+export async function getHallLayout(hotelId, hallId, eventId) {
+  const query = eventId ? `?eventId=${encodeURIComponent(eventId)}` : '';
+  return request(`/hotels/${hotelId}/halls/${hallId}/layout${query}`);
 }
 
 export async function saveHallLayout(hotelId, hallId, data) {
@@ -49,10 +50,28 @@ export async function saveHallLayout(hotelId, hallId, data) {
   });
 }
 
+export async function getHotelHallAvailability(hotelId, eventId) {
+  return request(`/hotels/${hotelId}/hall-availability?eventId=${encodeURIComponent(eventId)}`);
+}
+
+export async function setEventHall(eventId, hallId) {
+  return request(`/events/${eventId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ hallId }),
+  });
+}
+
 export async function sendEventLayout(eventId, layoutId) {
   return request(`/events/${eventId}/layout/send`, {
     method: 'POST',
     body: JSON.stringify(layoutId ? { layoutId } : {}),
+  });
+}
+
+export async function emailEventLayout(eventId, layoutId, email) {
+  return request(`/events/${eventId}/layout/email`, {
+    method: 'POST',
+    body: JSON.stringify({ layoutId, email }),
   });
 }
 

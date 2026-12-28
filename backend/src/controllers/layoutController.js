@@ -1,59 +1,30 @@
 ﻿import mongoose from 'mongoose';
 import { Layout } from '../models/Layout.js';
 import { Hotel } from '../models/Hotel.js';
+import { HallLayout } from '../models/HallLayout.js';
 import { eventBus } from '../services/eventBus.js';
 import { isValidEventId } from '../services/eventAccess.js';
-import { validateCanvasDimension } from '../services/layoutValidation.js';
+import { validateCanvasDimension, validateLayoutItems } from '../services/layoutValidation.js';
+import { validateWallSegments } from '../services/wallLayoutValidation.js';
+import { buildBrandedEmail, sendMail } from '../services/mailService.js';
 import { ok, fail } from '../utils/response.js';
 
-const ALLOWED_FIELDS = ['venueId', 'hallId', 'name', 'canvasWidth', 'canvasHeight', 'items'];
-const MAX_ITEMS = 500;
+const ALLOWED_FIELDS = [
+  'venueId',
+  'hallId',
+  'name',
+  'canvasWidth',
+  'canvasHeight',
+  'widthMeters',
+  'heightMeters',
+  'walls',
+  'items',
+];
 
 function bad(message, status = 400) {
   const error = new Error(message);
   error.status = status;
   throw error;
-}
-
-function validateItem(item, index) {
-  if (!item || typeof item !== 'object' || Array.isArray(item)) {
-    bad(`items[${index}] must be an object`);
-  }
-  if (typeof item.id !== 'string' || !item.id.trim()) {
-    bad(`items[${index}].id is required`);
-  }
-  if (typeof item.type !== 'string' || !item.type.trim()) {
-    bad(`items[${index}].type is required`);
-  }
-  for (const field of ['x', 'y', 'w', 'h']) {
-    if (typeof item[field] !== 'number' || !Number.isFinite(item[field])) {
-      bad(`items[${index}].${field} must be a finite number`);
-    }
-  }
-  if (item.w < 0 || item.h < 0) {
-    bad(`items[${index}] width and height must be non-negative`);
-  }
-  const rotation = item.rotation === undefined ? 0 : item.rotation;
-  if (typeof rotation !== 'number' || !Number.isFinite(rotation)) {
-    bad(`items[${index}].rotation must be a finite number`);
-  }
-  for (const field of ['label', 'color']) {
-    if (item[field] !== undefined && typeof item[field] !== 'string') {
-      bad(`items[${index}].${field} must be a string`);
-    }
-  }
-
-  return {
-    id: item.id.trim(),
-    type: item.type.trim(),
-    x: item.x,
-    y: item.y,
-    w: item.w,
-    h: item.h,
-    rotation,
-    label: (item.label || '').trim(),
-    color: (item.color || '').trim(),
-  };
 }
 
 async function layoutChanges(body, event) {
@@ -81,12 +52,32 @@ async function layoutChanges(body, event) {
     changes.canvasHeight = validateCanvasDimension(body.canvasHeight, 'canvasHeight');
   }
 
-  if (body.items !== undefined) {
-    if (!Array.isArray(body.items)) bad('items must be an array');
-    if (body.items.length > MAX_ITEMS) {
-      bad(`items must not exceed ${MAX_ITEMS} entries`);
+  if (body.widthMeters !== undefined || body.heightMeters !== undefined) {
+    for (const field of ['widthMeters', 'heightMeters']) {
+      const value = body[field];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 1 || value > 500) {
+        bad(`${field} must be between 1 and 500 metres`);
+      }
+      changes[field] = value;
     }
-    changes.items = body.items.map(validateItem);
+  }
+
+  if (body.walls !== undefined) {
+    if (event.venueId) {
+      bad('Hotel hall walls are managed by the hotel administrator');
+    }
+    if (!changes.widthMeters || !changes.heightMeters) {
+      bad('Provide widthMeters and heightMeters when saving walls');
+    }
+    changes.walls = validateWallSegments(
+      body.walls,
+      changes.widthMeters,
+      changes.heightMeters,
+    );
+  }
+
+  if (body.items !== undefined) {
+    changes.items = validateLayoutItems(body.items);
   }
 
   const eventVenueId = event.venueId ? String(event.venueId) : null;
@@ -225,6 +216,14 @@ const send = handle(async (req, res) => {
   if (!layout.items || layout.items.length === 0) {
     return fail(res, 'Cannot send an empty layout', 400);
   }
+  if (!layout.hallId) return fail(res, 'Select an available hall before sending the layout', 400);
+  const hallLayout = await HallLayout.findOne({
+    hotelId: req.event.venueId,
+    hallId: layout.hallId,
+  }).select('walls');
+  if (!hallLayout || hallLayout.walls.length < 3) {
+    return fail(res, 'The selected hall does not have a saved wall plan', 409);
+  }
 
   const venueId = String(req.event.venueId);
   layout.status = 'sent';
@@ -259,4 +258,52 @@ const send = handle(async (req, res) => {
   return ok(res, layout, 'Layout sent to hotel');
 });
 
-export const layoutController = { list, getOne, getCurrent, create, update, remove, send };
+const email = handle(async (req, res) => {
+  if (req.event.venueId) {
+    return fail(res, 'Use Send to Hotel for hotel events', 400);
+  }
+  const recipient = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+    return fail(res, 'Enter a valid recipient email address', 400);
+  }
+
+  const layoutId = req.body?.layoutId;
+  if (!isValidEventId(layoutId)) return fail(res, 'layoutId must be a valid ObjectId', 400);
+  const layout = await Layout.findOne({ _id: layoutId, eventId: req.params.eventId });
+  if (!layout) return fail(res, 'Layout not found', 404);
+  if (layout.walls.length < 3) {
+    return fail(res, 'Save a complete hall outline before emailing the floor plan', 400);
+  }
+
+  const title = req.event.title || 'Event';
+  const attachment = {
+    event: {
+      id: String(req.event._id),
+      title,
+      date: req.event.date,
+      guestCount: req.event.guestCount,
+    },
+    layout: layout.toObject(),
+  };
+  await sendMail({
+    to: recipient,
+    subject: `Floor plan for ${title}`,
+    text: `The floor plan for "${title}" is attached as a JSON file.`,
+    html: buildBrandedEmail({
+      title: 'Event floor plan',
+      intro: `The floor plan for "${title}" is attached.`,
+      details: [
+        { label: 'Event', value: title },
+        { label: 'Recipient', value: recipient },
+      ],
+    }),
+    attachments: [{
+      filename: 'event-floor-plan.json',
+      content: Buffer.from(JSON.stringify(attachment, null, 2)),
+      contentType: 'application/json',
+    }],
+  });
+  return ok(res, { recipient, layoutId: String(layout._id) }, 'Floor plan emailed');
+});
+
+export const layoutController = { list, getOne, getCurrent, create, update, remove, send, email };
